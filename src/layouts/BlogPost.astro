@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import Comments from '../components/Comments.astro';
 import BaseHead from '../components/BaseHead.astro';
 import MiniNav from '../components/MiniNav.astro';
 import Tag from '../components/Tag.astro';
@@ -165,23 +166,7 @@ const { title, summary, pubDate, time, updatedDate, image, author, tags } = Astr
                     <slot />
                 </main>
 
-                <!-- giscus 评论 -->
-                <script
-                    src="https://giscus.app/client.js"
-                    data-repo="LoweNiyan/LoweNiyan.github.io"
-                    data-repo-id="R_kgDOPDqmjA"
-                    data-category="Pages Comments"
-                    data-category-id="DIC_kwDOPDqmjM4DBFZ4"
-                    data-mapping="title"
-                    data-strict="1"
-                    data-reactions-enabled="1"
-                    data-emit-metadata="0"
-                    data-input-position="top"
-                    data-theme="fro"
-                    data-lang="zh-CN"
-                    crossorigin="anonymous"
-                    async>
-                </script>
+                <Comments />
             </div>
         </MiniNav>
     </body>

@@ -16,6 +16,7 @@
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.3",
     "astro": "^7.0.7",
+    "giscus": "^1.6.0",
     "katex": "^0.19.1",
     "mdast-util-find-and-replace": "^3.0.5",
     "rehype-katex": "^7.0.1",

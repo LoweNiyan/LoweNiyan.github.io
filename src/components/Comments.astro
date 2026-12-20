@@ -1,0 +1,127 @@
+---
+interface Props {
+    links?: boolean;
+}
+
+const { links = false } = Astro.props;
+---
+
+<section aria-label="评论区" data-comments>
+    <div class="placeholder">
+        <span role="status">正在加载评论…</span>
+        <button type="button" hidden>重新加载</button>
+    </div>
+    <div class="thread" inert></div>
+    <template>
+        <giscus-widget
+            repo="LoweNiyan/LoweNiyan.github.io"
+            repoid="R_kgDOPDqmjA"
+            category={links ? 'Announcements' : 'Pages Comments'}
+            categoryid={links ? 'DIC_kwDOPDqmjM4DBFVe' : 'DIC_kwDOPDqmjM4DBFZ4'}
+            mapping={links ? 'specific' : 'title'}
+            term={links ? '交换友情链接' : undefined}
+            strict="1"
+            inputposition="top"
+            theme={links ? 'https://nyan.work/giscus_custom_theme.css' : 'fro'}
+            lang="zh-CN"
+        ></giscus-widget>
+    </template>
+</section>
+
+<script>
+    import { GiscusWidget } from 'giscus';
+
+    // 等路由更新标题和地址后再创建组件，确保讨论和回链属于当前页面。
+    document.addEventListener('astro:page-load', () => {
+        const section = document.querySelector('[data-comments]');
+        if (!section) return;
+        const thread = section.querySelector<HTMLElement>('.thread')!;
+        if (thread.firstChild) return;
+
+        const template = section.querySelector('template')!;
+        const placeholder = section.querySelector<HTMLElement>('.placeholder')!;
+        const status = placeholder.querySelector('span')!;
+        const retry = placeholder.querySelector('button')!;
+        let timer: number;
+
+        const observer = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            observer.disconnect();
+            timer = window.setTimeout(() => {
+                status.textContent = '评论加载较慢，可以继续等待或重试。';
+                retry.hidden = false;
+            }, 12000);
+        });
+
+        function load() {
+            retry.hidden = true;
+            status.textContent = '正在加载评论…';
+            thread.replaceChildren(document.importNode(template.content, true));
+            observer.observe(placeholder);
+        }
+
+        function onMessage(event: MessageEvent) {
+            if (event.origin !== 'https://giscus.app') return;
+            const widget = thread.querySelector('giscus-widget');
+            if (!(widget instanceof GiscusWidget) || event.source !== widget.iframeRef?.contentWindow) return;
+            // 网络错误页也会触发 iframe 的 load，等评论组件主动上报高度。
+            if (event.data?.giscus?.resizeHeight > 0) {
+                observer.disconnect();
+                clearTimeout(timer);
+                thread.inert = false;
+                placeholder.hidden = true;
+            }
+        }
+
+        window.addEventListener('message', onMessage);
+        retry.addEventListener('click', load);
+        document.addEventListener('astro:before-swap', () => {
+            observer.disconnect();
+            clearTimeout(timer);
+            window.removeEventListener('message', onMessage);
+            retry.removeEventListener('click', load);
+        }, { once: true });
+        load();
+    });
+</script>
+
+<style>
+    [data-comments] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .placeholder, .thread {
+        grid-area: 1 / 1;
+    }
+    .placeholder:not([hidden]) {
+        min-height: 160px;
+        border: 1px dashed #444;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 0 16px;
+        color: #aaa;
+        text-align: center;
+        font: 16px/1.6 var(--font-pixel-dos), var(--font-pixel-7), monospace;
+    }
+    button {
+        font: inherit;
+        color: #ddd;
+        background: #111;
+        border: 1px solid #666;
+        padding: 5px 14px;
+        cursor: pointer;
+    }
+    button:hover, button:focus-visible {
+        color: #000;
+        background: #ddd;
+    }
+    /* 保留 iframe 的可见布局区域，否则 giscus 可能不发送高度消息。 */
+    .thread[inert] {
+        height: 150px;
+        overflow: hidden;
+        opacity: 0;
+    }
+</style>
