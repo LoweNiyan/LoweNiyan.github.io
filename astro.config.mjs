@@ -48,7 +48,7 @@ export default defineConfig({
           provider: fontProviders.local(),
           name: 'TianChengBit',
           cssVariable: '--font-pixel-7',
-          fallbacks: ['sans-serif'],
+          fallbacks: [],
           options: {
               variants: [
                   {
@@ -64,7 +64,7 @@ export default defineConfig({
           provider: fontProviders.local(),
           name: 'Good Old DOS',
           cssVariable: '--font-pixel-dos',
-          fallbacks: ['sans-serif'],
+          fallbacks: [],
           options: {
               variants: [
                   {
