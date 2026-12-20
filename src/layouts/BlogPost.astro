@@ -158,6 +158,8 @@ const { title, summary, pubDate, time, updatedDate, image, author, tags } = Astr
                     }
                     {pubDate.getMonth() + 1}月{pubDate.getDate()}日
                     {time && `  ${time}`}
+                    <span data-views={`/blog/${Astro.props.slug}`} data-count-read hidden></span>
+                    <script src="../js/views.js"></script>
                 </div>
                 <main class="blog-body">
                     <slot />

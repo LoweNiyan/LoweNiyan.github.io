@@ -44,7 +44,7 @@ const loading = index < 4 ? 'eager' : 'lazy';
   <div class="card-summary">{entry.summary}</div>
   <div class="card-info">
         {entry.author && <div class="card-author">{entry.author}</div>}
-        <div class="card-time">{entry.time}</div>
+        <div class="card-time">{entry.time}<span data-views={entry.url} hidden></span></div>
   </div>
 
 </div>
