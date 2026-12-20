@@ -1,7 +1,7 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
 import MiniNav from '../components/MiniNav.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { SITE_TITLE } from '../consts';
 
 const pageTitle = "About - " + SITE_TITLE;
 ---
@@ -9,7 +9,7 @@ const pageTitle = "About - " + SITE_TITLE;
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <BaseHead title={pageTitle} description={SITE_DESCRIPTION} />
+    <BaseHead title={pageTitle} description="关于 nyan.work 和站长洛濔。" />
     <style>
       body {
         background: #000;
@@ -22,6 +22,7 @@ const pageTitle = "About - " + SITE_TITLE;
         margin: 0 auto;
         padding: 4em 1em;
         min-height: 100vh;
+        min-height: 100dvh;
         box-sizing: border-box;
       }
     </style>

@@ -217,11 +217,11 @@ $$
 
 ---
 
-## 14. 表情符号 (Emoji)
+## 14. 表情和贴图
 
-:smile: :rocket: :+1: :tada: :heart: :book: :memo:
+直接输入表情 😄 🚀。短代码 :smile: 和 :book: 会保留原文。
 
-（需要渲染器支持 Emoji 短代码）
+将图片放到 `public/stickers/` 后，在正文中写 `![挥手](/stickers/wave.gif)` 即可插入行内表情。
 
 ---
 

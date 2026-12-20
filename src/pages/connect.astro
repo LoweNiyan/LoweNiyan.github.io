@@ -1,7 +1,7 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
 import MiniNav from '../components/MiniNav.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { SITE_TITLE } from '../consts';
 import { Image } from 'astro:assets';
 import weixinQR from '../assets/img/公众号二维码.jpg'
 import '../style/connect.css';
@@ -12,7 +12,7 @@ const pageTitle = "Connect - " + SITE_TITLE;
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <BaseHead title={pageTitle} description={SITE_DESCRIPTION} />
+    <BaseHead title={pageTitle} description="通过邮箱和微信公众号联系洛濔。" />
   </head>
   <body>
     <MiniNav>
@@ -101,30 +101,35 @@ const pageTitle = "Connect - " + SITE_TITLE;
     </MiniNav>
 
     <script>
-      // 复制到剪贴板
-      document.querySelectorAll('.copy-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const text = btn.dataset.copy;
-          if (!text) return;
-
-          navigator.clipboard.writeText(text).then(() => {
-            const textSpan = btn.querySelector('.copy-text');
-            if (textSpan) textSpan.textContent = 'COPIED';
-            btn.classList.add('copied');
-
+      document.addEventListener('astro:page-load', () => {
+        document.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const text = btn.dataset.copy;
+            const label = btn.querySelector('.copy-text');
+            if (!text || !label) return;
+            let copied = false;
+            try {
+              await navigator.clipboard.writeText(text);
+              copied = true;
+            } catch {
+              const field = document.createElement('textarea');
+              field.value = text;
+              field.style.position = 'fixed';
+              document.body.append(field);
+              field.select();
+              try {
+                copied = document.execCommand('copy');
+              } finally {
+                field.remove();
+                btn.focus();
+              }
+            }
+            label.textContent = copied ? 'COPIED' : 'FAILED';
+            btn.classList.toggle('copied', copied);
             setTimeout(() => {
-              if (textSpan) textSpan.textContent = 'COPY';
+              label.textContent = 'COPY';
               btn.classList.remove('copied');
             }, 2000);
-          }).catch(() => {
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
           });
         });
       });

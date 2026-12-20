@@ -27,9 +27,7 @@ body::before {
     );
 }
 
-html {
-    animation: crtFlicker 0.1s infinite alternate;
-}
+
 
 html::before {
     content: "";
@@ -43,10 +41,4 @@ html::before {
         transparent 70%
     );
     mix-blend-mode: screen;
-}
-
-@keyframes crtFlicker {
-    0%   { opacity: 1; }
-    50%  { opacity: 0.998; }
-    100% { opacity: 0.999; }
 }

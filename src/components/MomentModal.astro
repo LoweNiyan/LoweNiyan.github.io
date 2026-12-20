@@ -3,16 +3,16 @@
 ---
 
 <div class="modal-viewport">
-  <div id="modal" class="modal-overlay">
+  <div id="modal" inert class="modal-overlay">
     <div class="modal-panel">
-      <button class="modal-close">&times;</button>
+      <button class="modal-close" aria-label="关闭详情">&times;</button>
       <h2 id="modal_title" class="modal-title"></h2>
       <div class="modal-info">
         <div id="modal_time" class="modal-time"></div>
         <div id="modal_tags" class="modal-tags"></div>
       </div>
       <div class="modal-scroll">
-        <img id="modal_img" class="modal-img" src="" alt="" />
+        <img id="modal_img" class="modal-img" alt="" />
         <div id="modal_body" class="modal-body"></div>
       </div>
       <a id="modal_link" class="modal-link" href="">阅读原文 →</a>
@@ -41,6 +41,7 @@
     max-width: 680px;
     width: 90%;
     max-height: 85vh;
+    max-height: 85dvh;
     background: #111;
     border: 1px solid #2a2a2a;
     border-radius: 24px;
@@ -59,7 +60,9 @@
     top: 10px;
     right: 18px;
     font-size: 28px;
-    color: #333;
+    color: #999;
+    min-width: 44px;
+    min-height: 44px;
     background: none;
     border: none;
     cursor: pointer;
@@ -89,6 +92,7 @@
 }
 .modal-info {
     display: flex;
+    flex-wrap: wrap;
     padding-bottom: 12px;
     margin-bottom: 12px;
     border-bottom: 1px solid #1f1f1f;
@@ -106,7 +110,10 @@
     transform: translateX(6px);
 }
 
+.modal-link[hidden] { display: none; }
 .modal-body {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
     font-size: 16px;
     color: #aaa;
     line-height: 1.9;
@@ -124,7 +131,7 @@
     opacity: 0;
     transition: opacity 0.35s ease;
 }
-.modal-panel.glow::after {
+.modal-panel:has(.modal-link:hover)::after {
     opacity: 1;
 }
 .modal-link {

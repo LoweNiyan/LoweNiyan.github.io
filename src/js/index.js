@@ -1,115 +1,263 @@
-import {printer} from './script.js';
+// Astro keeps this module alive across client-side navigations until a full reload.
+const played = new Set();
+const introSpeed = 1.5;
+const topics = [
+  '生物学', '计算机科学', '猫猫踩奶', '天体物理学', '相对论', '量子物理', '猫爪肉垫',
+  '光合作用', '晒太阳', '递归', '引力波', '呼噜声', '时空曲率', '量子纠缠',
+  '线粒体', '猫薄荷', '图灵机', '中子星', '洛伦兹变换', '飞机耳', '波粒二象性',
+  '基因表达', '神经网络', '橘猫', '暗物质', '事件视界', '量子隧穿', '猫猫钻箱',
+  '细胞分裂', '编译原理', '键盘上的猫', '白矮星', '时间膨胀', '凌晨跑酷', '薛定谔的猫',
+];
 
-// 别看了，videcoding 的垃圾代码(〃ﾉωﾉ)
+// A slash is a possible commit, not a mandatory break between words.
+function* phrases(text, spelling) {
+  const parts = spelling.split('/');
+  let syllables = [];
+  let start = 0;
+  for (const [index, part] of parts.entries()) {
+    syllables.push(...part.split("'"));
+    if (index < parts.length - 1 && Math.random() < 0.6) continue;
+    const end = start + syllables.length;
+    yield [text.slice(start, end), syllables];
+    start = end;
+    syllables = [];
+  }
+}
 
-// ── Persistent state (survives SPA navigations) ──
-let printerHandle = null;
-let printerTimeout = null;
-let closeTimer = null;
-
-// ── One-time delegated event bindings (runs once; document persists) ──
-$(document).on('click', '#more_btn', function() {
-  const moreContainer = $('#more_container');
-  const btn = $('#more_btn');
-  const btnRect = this.getBoundingClientRect();
-  const x = btnRect.left + btnRect.width / 2;
-  const y = btnRect.top + btnRect.height / 2;
-  const MORE_INFO_TEXT = "你好，我或许是洛濔吧，这里大概就是我的个人主页owo。";
-  const MORE_INFO_ELEMENT = $('#more_info_content');
-
-  clearTimeout(closeTimer);
-
-  if (moreContainer.hasClass('active')) {
-    $('a.more_btn').css('box-shadow','0 0 0 1px #ffffff80, 0 0 5px  #ffffff60, 0 0 10px #ffffff40, 0 0 50px #ffffff37');
-    if (printerHandle) printerHandle.stop();
-    clearTimeout(printerTimeout);
-
-    moreContainer.css({
-      'transition': 'clip-path 0.6s cubic-bezier(0.65, 0, 0.35, 1)',
-      'clip-path': `circle(0% at ${x}px ${y}px)`
-    });
-    btn.text('more↗');
-    btn.css({'width':'146px','color':'#ffffff80'});
-
-    closeTimer = setTimeout(() => {
-      if (printerHandle) {
-        printerHandle.clear();
-        printerHandle = null;
+function* inputSteps(words) {
+  let committed = '';
+  for (const [word, pinyin] of words) {
+    if (word.startsWith('[[')) {
+      yield [committed, '', 300 * introSpeed];
+      committed += word;
+      yield [committed, '', 200 * introSpeed];
+      continue;
+    }
+    if (!pinyin) {
+      for (const letter of word) {
+        committed += letter;
+        yield [committed, '', letter === '，' ? 230 + Math.random() * 180 : 95];
       }
-    }, 600);
+      continue;
+    }
 
-  } else {
-    $('a.more_btn').css('box-shadow','none');
-    moreContainer.css({
-      'transition': 'clip-path 0.6s cubic-bezier(0.65, 0, 0.35, 1)',
-      'clip-path': `circle(150% at ${x}px ${y}px)`
-    });
-    btn.text('less↗');
-    btn.css({'width':'127px','color':'#000'});
+    for (const [text, syllables] of phrases(word, pinyin)) {
+      // Longer phrases are easier to predict. Spell the uncommon name in full.
+      const last = syllables.length - 1;
+      if (last > 0 && text !== '洛濔' && Math.random() < (last >= 2 ? 0.7 : 0.35)) {
+        const tail = syllables[last];
+        const initial = tail.match(/^(?:[zcs]h|[bpmfdtnlgkhjqxzcsryw])/);
+        if (initial) syllables[last] = initial[0];
+      }
 
-    if (printerHandle && !printerHandle.isDone()) {
-      printerTimeout = setTimeout(() => {
-        printerHandle.resume();
-      }, 1500);
-    } else {
-      printerTimeout = setTimeout(() => {
-        printerHandle = printer(MORE_INFO_TEXT, MORE_INFO_ELEMENT, 50);
-      }, 1500);
+      const pace = 32 + Math.random() * 24;
+      let composing = '';
+      for (const syllable of syllables) {
+        if (composing) composing += "'";
+        for (const letter of syllable) {
+          composing += letter;
+          yield [committed, composing, pace + Math.random() * 25];
+        }
+      }
+      yield [committed, composing, 90 + Math.random() * 110];
+      committed += text;
+      yield [committed, '', 65 + Math.random() * 90];
+    }
+  }
+}
+
+function* lineSteps(line) {
+  yield* inputSteps(JSON.parse(line.dataset.words));
+  const aside = line.querySelector('.intro-text .aside');
+  if (aside) {
+    for (const step of inputSteps([[aside.textContent, aside.dataset.pinyin]])) {
+      yield [...step, true];
+    }
+  }
+}
+
+document.addEventListener('astro:page-load', () => {
+  const button = document.getElementById('more_btn');
+  if (!button) return;
+  const panel = document.getElementById('more_container');
+  const info = document.getElementById('more_info_content');
+  const track = info.querySelector('.info-track');
+  const lines = [...track.querySelectorAll('.info-line')];
+  const links = [...panel.querySelectorAll('.more_menu a')];
+  const hello = document.querySelector('.hello');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = matchMedia('(hover: hover) and (pointer: fine)');
+  const controller = new AbortController();
+  const { signal } = controller;
+  let timer, hoverTimer, topicTimer, frame;
+  let topicIndex = 0;
+  let current = 0;
+  let lastSlot = 0;
+  const pending = new Map();
+
+  function updateTopics() {
+    clearInterval(topicTimer);
+    const line = lines[current];
+    const topic = line.querySelector('.intro-text .topic');
+    const preview = line.querySelector('.committed .topic');
+    if (!topic || panel.inert || document.hidden || motion.matches) return;
+    if (line.classList.contains('typing') && !preview) return;
+    topicTimer = setInterval(() => {
+      topicIndex = (topicIndex + 1) % topics.length;
+      topic.textContent = `[[${topics[topicIndex]}]]`;
+      if (preview) preview.textContent = topic.textContent;
+    }, 60);
+  }
+
+  function finishLine() {
+    clearTimeout(timer);
+    pending.delete(current);
+    played.add(current);
+    lines[current].classList.remove('typing');
+    updateTopics();
+  }
+
+  function showLine(index) {
+    clearInterval(topicTimer);
+    clearTimeout(timer);
+    lines[current].setAttribute('aria-hidden', 'true');
+    lines[current].inert = true;
+    current = index;
+    const line = lines[index];
+    if (!line.dataset.slot) {
+      line.dataset.slot = String(index === 0 ? 0 : ++lastSlot);
+      line.style.setProperty('--slot', line.dataset.slot);
+    }
+    track.style.setProperty('--active', line.dataset.slot);
+    line.setAttribute('aria-hidden', 'false');
+    line.inert = false;
+    if (played.has(index) || motion.matches) return finishLine();
+
+    // Keep each unfinished composition at its current keystroke.
+    if (!pending.has(index)) pending.set(index, lineSteps(line));
+    const steps = pending.get(index);
+    const committed = line.querySelector('.committed');
+    const pinyin = line.querySelector('.pinyin');
+    line.classList.add('typing');
+    if (committed.querySelector('.topic')) updateTopics();
+    timer = setTimeout(function advance() {
+      const step = steps.next();
+      if (step.done) return finishLine();
+      const [text, composing, delay, isAside] = step.value;
+      const marker = text.match(/\[\[.+?\]\]/);
+      if (isAside) {
+        let aside = line.querySelector('.intro-preview .aside');
+        if (!aside) {
+          aside = document.createElement('small');
+          aside.className = 'aside';
+          committed.after(aside);
+          aside.append(document.createTextNode(''), pinyin);
+        }
+        aside.firstChild.data = text;
+      } else if (marker) {
+        // Paste the entire token once; later keystrokes only change its suffix.
+        if (!committed.querySelector('.topic')) {
+          const token = line.querySelector('.intro-text .topic').cloneNode(true);
+          token.tabIndex = -1;
+          committed.replaceChildren(text.slice(0, marker.index), token, document.createTextNode(''));
+          updateTopics();
+        }
+        committed.lastChild.data = text.slice(marker.index + marker[0].length);
+      } else {
+        committed.textContent = text;
+      }
+      pinyin.textContent = composing;
+      timer = setTimeout(advance, delay / introSpeed);
+    }, index === 0 ? 550 / introSpeed : 240);
+  }
+
+  function schedule(index) {
+    clearTimeout(hoverTimer);
+    if (panel.inert || current === index) return;
+    const delay = index === 0 ? 140 : played.has(index) ? 0 : 450;
+    hoverTimer = setTimeout(() => {
+      if (current === 0) finishLine();
+      showLine(index);
+    }, delay);
+  }
+
+  const topicLink = track.querySelector('.topic');
+  topicLink.addEventListener('focus', () => {
+    if (!topicLink.matches(':focus-visible')) return;
+    clearTimeout(hoverTimer);
+    finishLine();
+  }, { signal });
+  topicLink.addEventListener('blur', () => schedule(0), { signal });
+
+  links.forEach((link, i) => {
+    link.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'touch') schedule(i + 1);
+    }, { signal });
+    link.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'touch') schedule(0);
+    }, { signal });
+    link.addEventListener('focus', () => {
+      if (link.matches(':focus-visible')) schedule(i + 1);
+    }, { signal });
+    link.addEventListener('blur', () => schedule(0), { signal });
+  });
+
+  function toggle(open) {
+    const rect = button.getBoundingClientRect();
+    panel.style.setProperty('--origin', (rect.left + rect.width / 2) + 'px ' + (rect.top + rect.height / 2) + 'px');
+    panel.inert = !open;
+    panel.classList.toggle('active', open);
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'less↗' : 'more↗';
+    clearTimeout(hoverTimer);
+    if (open) showLine(0);
+    else {
+      clearInterval(topicTimer);
+      clearTimeout(timer);
+      played.add(0);
+      lines[0].classList.remove('typing');
     }
   }
 
-  moreContainer.toggleClass('active');
-});
-
-// ── Per-navigation DOM init ──
-document.addEventListener('astro:page-load', function() {
-  const isMobile = window.innerWidth < 768;
-  const baseRight = isMobile ? 0 : 600;
-  const step = isMobile ? 24 : 50;
-  $('.hello ul li').each(function(index) {
-    const right = baseRight + (index * step);
-    const blur = blurValues[index] !== undefined ? blurValues[index] : 5;
-    $(this).css({
-      'right': right + 'px',
-      'filter': 'blur(' + blur + 'px)'
-    });
-  });
-});
-
-const blurValues = [5, 4, 3, 2, 0, 2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5];
-const overallIntensity = 0.3;
-const maxParallaxFactor = (-1 / 10) * overallIntensity;
-const baseParallaxFactor = (-1 / 100) * overallIntensity;
-const specialSpanFactor = (-1 / 200) * overallIntensity;
-
-$(window).off('mousemove.indexParallax').on('mousemove.indexParallax', function(e) {
-  const mouseX = e.clientX;
-  const mouseY = e.clientY;
-  const centerX = window.innerWidth / 2;
-  const centerY = window.innerHeight / 2;
-  const offsetX = mouseX - centerX;
-  const offsetY = mouseY - centerY;
-
-  $('.hello ul li').each(function(index) {
-    const blurValue = blurValues[index] !== undefined ? blurValues[index] : 5;
-    const li_factor = baseParallaxFactor + (blurValue / 5) * (maxParallaxFactor - baseParallaxFactor);
-    const li_translateX = offsetX * li_factor;
-    const li_translateY = offsetY * li_factor;
-
-    $(this).css({
-      '--parallax-x': `${li_translateX}px`,
-      '--parallax-y': `${li_translateY}px`
-    });
-
-    if (index === 4) {
-      const counter_factor = specialSpanFactor - li_factor;
-      const span_translateX = offsetX * counter_factor;
-      const span_translateY = offsetY * counter_factor;
-
-      $(this).find('span:nth-child(2)').css({
-        '--counter-x': `${span_translateX}px`,
-        '--counter-y': `${span_translateY}px`
-      });
+  button.addEventListener('click', () => toggle(panel.inert));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !panel.inert) {
+      toggle(false);
+      button.focus();
     }
-  });
+  }, { signal });
+
+  let x, y;
+  function move(event) {
+    if (!panel.inert) return;
+    x = event.clientX - innerWidth / 2;
+    y = event.clientY - innerHeight / 2;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      hello.style.setProperty('--x', x + 'px');
+      hello.style.setProperty('--y', y + 'px');
+    });
+  }
+  function updateMotion() {
+    if (motion.matches && !panel.inert) finishLine();
+    cancelAnimationFrame(frame);
+    frame = null;
+    window.removeEventListener('mousemove', move);
+    hello.removeAttribute('style');
+    if (!motion.matches && desktop.matches) window.addEventListener('mousemove', move, { signal });
+  }
+  desktop.addEventListener('change', updateMotion, { signal });
+  motion.addEventListener('change', updateMotion, { signal });
+  motion.addEventListener('change', updateTopics, { signal });
+  document.addEventListener('visibilitychange', updateTopics, { signal });
+  updateMotion();
+  document.addEventListener('astro:before-swap', () => {
+    controller.abort();
+    clearInterval(topicTimer);
+    clearTimeout(hoverTimer);
+    clearTimeout(timer);
+    if (!panel.inert) played.add(0);
+    cancelAnimationFrame(frame);
+  }, { once: true });
 });

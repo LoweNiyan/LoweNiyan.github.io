@@ -11,7 +11,6 @@
   box-sizing: border-box;
   transition: all 0.1s;
   scroll-behavior: smooth;
-  font-display: swap;
 }
 
 html,
@@ -73,7 +72,7 @@ a.style:hover {
 
 button,
 input {
-  border: 0; 
+  border: 0;
   outline: none;
 }
 
@@ -104,5 +103,18 @@ body {
 
 @font-face {
   font-family: segoe fluent icons;
-  src: url('../fonts/SegoeIcons.ttf');
+  font-display: swap;
+  src: url('/fonts/SegoeIcons.ttf');
+}
+
+:focus-visible { outline: 2px solid #ff284f; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

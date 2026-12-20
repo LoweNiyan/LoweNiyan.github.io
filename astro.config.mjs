@@ -1,12 +1,43 @@
 // @ts-check
+import { oppoVariants } from './scripts/fonts.mjs';
 import { defineConfig, fontProviders } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import remarkGfm from 'remark-gfm';
+import { remarkDefinitionList, defListHastHandlers } from 'remark-definition-list';
+import { findAndReplace } from 'mdast-util-find-and-replace';
 
 import sitemap from "@astrojs/sitemap";
+
+// Reserve single tildes for subscripts and keep ~~deletions~~ in GFM.
+function remarkScripts() {
+  return tree => {
+    findAndReplace(tree, [
+      [/([~^])(?<!\1\1)([^\s~^]+)\1(?!\1)/g, (_, marker, value) => ({
+        type: 'emphasis',
+        data: { hName: marker === '^' ? 'sup' : 'sub' },
+        children: [{ type: 'text', value }],
+      })],
+    ], { ignore: ['linkReference', 'code', 'inlineCode', 'math', 'inlineMath'] });
+  };
+}
 
 // https://astro.build/config
 export default defineConfig({
   site: "https://nyan.work",
   trailingSlash: "never",
+  markdown: {
+    processor: unified({
+      gfm: false,
+      remarkPlugins: [
+        [remarkGfm, { singleTilde: false }],
+        remarkMath, remarkDefinitionList, remarkScripts,
+      ],
+      remarkRehype: { handlers: defListHastHandlers },
+      rehypePlugins: [rehypeKatex],
+    }),
+  },
 
   redirects: {
     '/blog': '/moments#index',
@@ -60,52 +91,9 @@ export default defineConfig({
           provider: fontProviders.local(),
           name: "OPPOSans",
           cssVariable: "--font-opposans",
-          options: {
-              variants: [
-                  {
-                    weight: 300,
-                    style: "normal",
-                    src: [
-                      "./src/assets/fonts/OPPOSans/OPPOSans-L.woff2",
-                      "./src/assets/fonts/OPPOSans/OPPOSans-L.ttf",
-                    ],
-                  },
-                  {
-                    weight: 400,
-                    style: "normal",
-                    src: [
-                      "./src/assets/fonts/OPPOSans/OPPOSans-R.woff2",
-                      "./src/assets/fonts/OPPOSans/OPPOSans-R.ttf",
-                    ],
-                  },
-                  {
-                    weight: 500,
-                    style: "normal",
-                    src: [
-                      "./src/assets/fonts/OPPOSans/OPPOSansWeb.woff2",
-                      "./src/assets/fonts/OPPOSans/OPPOSans-M.ttf",
-                    ],
-                  },
-                  {
-                    weight: 700,
-                    style: "normal",
-                    src: [
-                      "./src/assets/fonts/OPPOSans/OPPOSans-B.woff2",
-                      "./src/assets/fonts/OPPOSans/OPPOSans-B.ttf",
-                    ],
-                  },
-                  {
-                    weight: 900,
-                    style: "normal",
-                    src: [
-                      "./src/assets/fonts/OPPOSans/OPPOSans-H.woff2",
-                      "./src/assets/fonts/OPPOSans/OPPOSans-H.ttf",
-                    ],
-                  },
-              ],
-          },
+          options: { variants: await oppoVariants() },
       },
 	],
 
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: url => !/^\/secretnya\/?$/.test(new URL(url).pathname) })],
 });

@@ -7,11 +7,13 @@
 
 body {
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
 }
 
 .viewport-container {
     height: 100vh;
+    height: 100dvh;
     overflow-x: hidden;
     overflow-y: hidden;
     font-family: var(--serif-font);
@@ -25,6 +27,7 @@ body {
 /* ── 日志区（横向滚动，第一屏）── */
 .log-viewport {
     height: 100vh;
+    height: 100dvh;
     width: 100%;
     scroll-snap-align: start;
     scroll-snap-type: x mandatory;
@@ -40,6 +43,7 @@ body {
 /* ── 弹窗区（第二屏）── */
 .modal-viewport {
     height: 100vh;
+    height: 100dvh;
     width: 100%;
     scroll-snap-align: start;
     position: relative;
@@ -48,7 +52,9 @@ body {
 }
 
 /* ── 索引按钮 ── */
-a.index-btn {
+.index-btn[aria-expanded="true"] { box-shadow: none; color: #000; }
+.index-btn {
+    background: transparent;
     position: fixed;
     bottom: 32px;
     left: 32px;
@@ -69,7 +75,7 @@ a.index-btn {
     backdrop-filter: blur(2px);
 }
 
-a.index-btn:hover {
+.index-btn:hover {
     border-radius: 28px;
     color: #000 !important;
     background: #fff;
@@ -160,12 +166,12 @@ a.index-btn:hover {
     color: #333;
     background-color: #ccc;
     z-index: 100;
-    clip-path: circle(0% at 104px calc(100vh - 48px));
+    clip-path: circle(0% at var(--origin, 80px calc(100% - 48px)));
     pointer-events: none;
 }
 
 .index-overlay.active {
-    clip-path: circle(150% at 104px calc(100vh - 48px));
+    clip-path: circle(150% at var(--origin, 80px calc(100% - 48px)));
     pointer-events: auto;
     transition: clip-path 0.6s cubic-bezier(0.65, 0, 0.35, 1);
 }
@@ -226,11 +232,15 @@ a.index-btn:hover {
 }
 
 .search-chips {
+    max-width: 100%;
+    flex-wrap: wrap;
     display: inline-flex;
     align-items: center;
 }
 
 .search-chip {
+    max-width: 100%;
+    overflow-wrap: anywhere;
     display: inline-flex;
     gap: 3px;
     font-size: 12px;
@@ -276,6 +286,7 @@ a.index-btn:hover {
 
 .index-content {
     height: calc(100vh - 250px);
+    height: calc(100dvh - 250px);
     overflow: auto;
     scrollbar-color: #aaa #0000;
     scrollbar-width: thin;
@@ -286,6 +297,7 @@ a.index-btn:hover {
 }
 
 .index-mask {
+    pointer-events: none;
     position: absolute;
     bottom: 0px;
     width: 100%;
@@ -387,18 +399,14 @@ a.index-btn:hover {
         padding: 16px;
     }
 
-    a.index-btn {
+    .index-btn {
         bottom: 16px;
         left: 16px;
         font-size: 24px;
         padding: 8px 16px;
     }
 
-    .kb-hint {
-        bottom: 16px;
-        right: 16px;
-        font-size: 10px;
-    }
+    .kb-hint { display: none; }
 
     .index-overlay {
         padding: 16px;
@@ -410,9 +418,12 @@ a.index-btn:hover {
 
     .index-content {
         height: calc(100vh - 160px);
+        height: calc(100dvh - 160px);
     }
 
     .modal-panel {
         padding: 32px 20px 24px;
     }
 }
+
+.tag, .search-chip-remove { background: transparent; }

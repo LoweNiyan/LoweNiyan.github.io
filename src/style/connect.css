@@ -14,6 +14,7 @@
   background: var(--c-bg);
   color: var(--c-fg);
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
 }
 
@@ -56,6 +57,7 @@
   margin: 0 auto;
   padding: 6vh 3vw 8vh;
   min-height: 100vh;
+  min-height: 100dvh;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

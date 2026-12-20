@@ -5,6 +5,7 @@
 main {
     width: 100%;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     position: relative;
 }
@@ -12,25 +13,39 @@ main {
 .hello {
     position: relative;
     width: 100%;
+    padding-inline: 32px;
+    text-align: left;
     background-color: #000;
     font-family: var(--pixel-font);
-    top: -6vh;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    --size: min(100px, 12vw, 11dvh);
+    --step: min(50px, 5vw);
 }
 
-.hello span {
-    font-size: 100px;
-    margin: 0 50px;
+.hello :is(.word, .echo) {
+    font-size: var(--size);
+    line-height: max(1.23em, 6.5dvh);
     white-space: nowrap;
-    color: #050505;
-    /* -webkit-text-stroke: 1px #505050; */
+    color: #161616;
 }
+
+.hello .left { justify-self: end; margin-right: 100px; }
+.hello .right { justify-self: start; margin-left: 100px; }
 
 .hello li {
     position: relative;
+    display: grid;
+    grid-template-columns: 0 max-content 0;
+    justify-content: start;
     transition: transform 0.2s linear;
-    --parallax-x: 0px;
-    --parallax-y: 0px;
-    transform: translate(var(--parallax-x)) (var(--parallax-y));
+    right: calc(var(--row) * var(--step));
+    filter: blur(calc(var(--blur) * min(1px, 0.16vw)));
+    --factor: calc(-0.003 - var(--blur) * 0.0054);
+    --parallax-x: calc(var(--x, 0px) * var(--factor));
+    --parallax-y: calc(var(--y, 0px) * var(--factor));
+    transform: translate(var(--parallax-x), var(--parallax-y));
 }
 
 @keyframes titleFadeIn {
@@ -67,7 +82,7 @@ main {
     }
 }
 
-.hello ul li:nth-child(5) span:nth-child(2) {
+.hello .focus-row .word {
     display: inline-block;
     color: #fff;
     /* -webkit-text-stroke: 0px !important; */
@@ -79,8 +94,8 @@ main {
     animation:
         titleFadeIn 1.2s cubic-bezier(1.00, 0.01, 1.00, 0.23),
         titleFadeIn2 1.5s ease-out 1.2s;
-    --counter-x: 0px;
-    --counter-y: 0px;
+    --counter-x: calc(var(--x, 0px) * 0.0015);
+    --counter-y: calc(var(--y, 0px) * 0.0015);
     transform: translate(var(--counter-x), var(--counter-y));
 }
 
@@ -106,7 +121,7 @@ main {
     }
 }
 
-.hello ul li:nth-child(odd):not(:nth-child(5)) {
+.hello ul li:nth-child(odd):not(.focus-row) {
     opacity: 0;
     animation: fadeIn 3s ease-out forwards;
     animation-name: slideInLeft;
@@ -118,14 +133,13 @@ main {
     animation-name: slideInRight;
 }
 
-.hello ul li:nth-child(5) {
+.hello ul li.focus-row {
     white-space: nowrap;
     animation: none;
     opacity: 1;
 }
 
-.hello > ul > li:nth-child(5) > span:not(:nth-child(2)) {
-    display: inline-block;
+.hello .focus-row .echo {
     filter: blur(1px);
     /* -webkit-text-stroke: 1px #404040; */
     opacity: 0;
@@ -144,7 +158,9 @@ main {
     }
 }
 
-a.more_btn {
+.more_btn {
+    font-family: inherit;
+    background: transparent;
     position: fixed;
     bottom: 32px;
     left: 32px;
@@ -164,7 +180,7 @@ a.more_btn {
     animation: fadeInUp 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.8s both;
 }
 
-a.more_btn:hover {
+.more_btn:hover {
     border-radius: 28px;
     color: #000 !important;
     background: #fff;
@@ -188,7 +204,17 @@ a.more_btn:hover {
     color: #333;
     background-color: #ccc;
     z-index: 100;
-    clip-path: circle(0% at 104.758px 821.5px);
+    clip-path: circle(0% at var(--origin, 80px calc(100% - 48px)));
+    transition: clip-path 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.more_container.active {
+    clip-path: circle(150% at var(--origin));
+}
+
+.more_btn[aria-expanded="true"] {
+    box-shadow: none;
+    color: #000;
 }
 
 .more_page {
@@ -205,25 +231,17 @@ a.more_btn:hover {
     font-size: 60px;
     font-weight: 700;
     letter-spacing: -10px;
-    color: #aaa;
+    color: #555;
     transform-origin: 5px center;
     transform: scaleX(3);
 }
 
-.more_menu li a:hover{
+.more_menu li a:is(:hover, :focus-visible) {
     color: #ff284f;
 }
 
 @keyframes cursorAnimation {
-    from {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
+    50% { opacity: 0; }
 }
 
 #more_info {
@@ -231,59 +249,111 @@ a.more_btn:hover {
     position: fixed;
     right: 32px;
     bottom: 32px;
-    width: calc(100vw - 224px);
+    width: calc(100vw - 240px);
     min-height: 60px;
     font-size: 20px;
     border: 1px solid #000;
-    padding: 0 0 0 20px;
+    padding: 6px 16px 8px;
 }
 
 #more_info_content {
-    display: inline-block;
+    overflow: hidden;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
 }
 
-#more_info_content::after {
+.info-track {
+    display: grid;
+    transform: translateY(calc(-100% * var(--active, 0)));
+    transition: transform 280ms cubic-bezier(.22,.8,.25,1);
+}
+
+.info-line {
+    display: grid;
+    grid-area: 1 / 1;
+    align-content: center;
+    transform: translateY(calc(100% * var(--slot, 0)));
+    transition: none;
+}
+
+.info-line:not(:first-child):not([data-slot]) {
+    visibility: hidden;
+}
+
+.info-line[aria-hidden="true"] {
+    user-select: none;
+}
+
+.intro-text, .intro-preview {
+    grid-area: 1 / 1;
+    transition: none;
+}
+
+.intro-preview {
+    display: none;
+}
+
+.topic {
+    white-space: nowrap;
+    color: #0000ee;
+    text-decoration: underline;
+    text-underline-offset: 0.12em;
+}
+
+.aside {
+    margin-left: 0.7em;
+    font-size: 0.8em;
+    color: #aaa;
+    white-space: nowrap;
+}
+
+/* Keep the full sentence in the layout and accessible while typing. */
+.typing .intro-text {
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+}
+
+.typing .intro-preview {
+    display: block;
+}
+
+.pinyin:not(:empty) {
+    font: 0.9em var(--mono-font);
+    color: #222;
+    border-bottom: 2px dotted #d52142;
+    white-space: nowrap;
+}
+
+.aside .pinyin:not(:empty) {
+    color: #888;
+    border-bottom-color: #aaa;
+}
+
+.intro-preview::after, .intro-text::after {
     content: '';
     display: inline-block;
-    position: relative;
-    bottom: -4px;
-    height: 20px;
+    vertical-align: -0.14em;
+    margin-left: 2px;
+    height: 1em;
     width: 2px;
-    background-color: #000;
-    border-radius: 0.5px;
-    animation: 1s cubic-bezier(0.00, 1.00, 0.00, 1.00) 1.5s infinite cursorAnimation;
+    background: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .more_container.active .intro-text::after {
+        animation: cursorAnimation 1s steps(1) infinite;
+    }
 }
 
 /* ── 矮屏适配（窄屏移动端 + 矮屏桌面端）── */
 @media (max-width: 768px), (max-height: 800px) {
     .hello {
-        top: 0;
-        height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        padding-inline: 16px;
+        --size: min(100px, 13vw, calc((100vw - 32px) / 7.2), 11dvh);
     }
 
-    .hello ul li:not(:nth-child(5)) {
-        display: none;
-    }
-
-    .hello ul li:nth-child(5) {
-        right: auto !important;
-        display: block;
-        text-align: center;
-    }
-
-    .hello ul li:nth-child(5) span:nth-child(2) {
-        font-size: clamp(36px, 15vw, 15vh);
-        margin: 0;
-    }
-
-    .hello ul li:nth-child(5) span:not(:nth-child(2)) {
-        display: none;
-    }
-
-    a.more_btn {
+    .more_btn {
         bottom: 16px;
         left: 16px;
         font-size: 24px;
@@ -307,8 +377,13 @@ a.more_btn:hover {
 
     #more_info {
         right: 16px;
-        bottom: 16px;
-        width: calc(100vw - 100px);
+        width: calc(100vw - 32px);
+        bottom: 78px;
         font-size: 16px;
     }
+}
+@media (max-height: 480px) {
+    #more_info { width: 46vw; bottom: 16px; }
+    .more_page h1 { font-size: 32px; }
+    .more_menu li a { font-size: 24px; }
 }

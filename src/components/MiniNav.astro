@@ -1,4 +1,6 @@
 ---
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+
 interface Props {
   currentTitle?: string;
   breadcrumb?: Array<{ label: string; url?: string }>;
@@ -67,7 +69,7 @@ const navItems = [
   >☰</button>
 </div>
 
-<nav id="nav-sidebar" class="mini-nav-sidebar" role="dialog" aria-modal="true" aria-label="导航菜单">
+<nav inert id="nav-sidebar" class="mini-nav-sidebar" role="dialog" aria-modal="true" aria-label="导航菜单">
   <div class="nav-sidebar-panel">
     <div class="nav-sidebar-header">
       <span class="nav-sidebar-title">导航</span>
@@ -81,9 +83,10 @@ const navItems = [
         ))}
       </ul>
     </div>
-    <div class="nav-sidebar-footer">
-      <span class="nav-sidebar-domain">nyan.work</span>
-    </div>
+    <footer class="nav-sidebar-footer">
+      <span>© {new Date().getFullYear()} <span class="nav-sidebar-author">洛濔</span></span>
+      <span class="nav-sidebar-domain" translate="no" title={SITE_DESCRIPTION}>{SITE_TITLE}</span>
+    </footer>
   </div>
 </nav>
 
@@ -92,6 +95,12 @@ const navItems = [
 </div>
 
 <style>
+  /* Good Old DOS 的回退字体会先匹配中文，导航优先使用天成像素。 */
+  .mini-nav-bar,
+  .mini-nav-sidebar {
+    --pixel-font: var(--font-pixel-7), var(--font-pixel-dos), monospace;
+  }
+
   .nav-page-backdrop {
     position: fixed;
     inset: 0;
@@ -179,6 +188,7 @@ const navItems = [
     right: -280px;
     width: 280px;
     height: 100vh;
+    height: 100dvh;
     z-index:1;
     background: #000 !important;
     transition: right 0.35s cubic-bezier(0.65, 0, 0.35, 1);
@@ -191,6 +201,7 @@ const navItems = [
   }
 
   .nav-sidebar-panel {
+    overflow-y: auto;
     height: 100%;
     background: inherit;
     display: flex;
@@ -247,15 +258,39 @@ const navItems = [
     box-shadow: inset 0 0 20px #0006;
   }
 
+  @font-face {
+    font-family: "Nyan Pixel";
+    src: url("../assets/fonts/NyanPixel-Bold.woff2") format("woff2");
+    font-weight: 700;
+    font-display: swap;
+  }
+
   .nav-sidebar-footer {
-    padding: 16px 28px 24px;
+    margin: auto 28px 0;
+    padding: 16px 0 max(24px, env(safe-area-inset-bottom));
+    border-top: 1px solid #282828;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    font: 700 14px/1.5 "Nyan Pixel", var(--pixel-font);
+    color: #666;
+  }
+
+  .nav-sidebar-author {
+    position: relative;
+    bottom: 1.5px;
   }
 
   .nav-sidebar-domain {
-    font-family: var(--pixel-font);
-    font-size: 10px;
-    color: #333;
-    letter-spacing: 2px;
+    position: relative;
+    bottom: 2px;
+  }
+
+  @media (max-width: 359px) {
+    .nav-sidebar-footer {
+      margin-inline: 20px;
+    }
   }
 
   /* ── 页面滑动 ── */
@@ -268,6 +303,7 @@ const navItems = [
       transform 0.35s cubic-bezier(0.65, 0, 0.35, 1),
       border-radius 0.35s linear;
     min-height: 100vh;
+    min-height: 100dvh;
     box-shadow: 10px 0px 50px 5px #000a;
   }
 
@@ -294,6 +330,7 @@ const navItems = [
 
   /* ── 移动端 ── */
   @media (max-width: 768px) {
+    .mini-nav-toggle { min-width: 44px; min-height: 44px; font-size: 18px; }
     .mini-nav-bar {
       top: 12px;
       right: 12px;
@@ -340,6 +377,8 @@ const navItems = [
     function open() {
       toggle.setAttribute('aria-expanded', 'true');
       toggle.setAttribute('aria-label', '关闭导航菜单');
+      sidebar.inert = false;
+      content.inert = true;
       sidebar.classList.add('open');
       content.classList.add('shifted');
       navBar.classList.add('shifted');
@@ -349,6 +388,8 @@ const navItems = [
     function closeNav() {
       toggle.setAttribute('aria-expanded', 'false');
       toggle.setAttribute('aria-label', '打开导航菜单');
+      sidebar.inert = true;
+      content.inert = false;
       sidebar.classList.remove('open');
       content.classList.remove('shifted');
       navBar.classList.remove('shifted');
@@ -361,22 +402,19 @@ const navItems = [
       else open();
     });
 
-    sidebar.addEventListener('click', function (e) {
-      if (sidebar.classList.contains('open') && !e.target.closest('.nav-sidebar-panel')) {
-        closeNav();
-      }
-    });
-
-    content.addEventListener('click', function () {
+    const controller = new AbortController();
+    document.addEventListener('click', function (e) {
+      if (!(e.target instanceof Element) || e.target.closest('#nav-bar, .nav-sidebar-panel')) return;
       if (sidebar.classList.contains('open')) {
         closeNav();
       }
-    });
-
+    }, { signal: controller.signal });
+    document.addEventListener('astro:before-swap', () => controller.abort(), { once: true });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && sidebar.classList.contains('open')) {
         closeNav();
+        toggle.focus();
       }
-    });
+    }, { signal: controller.signal });
   });
 </script>

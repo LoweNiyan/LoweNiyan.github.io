@@ -3,6 +3,34 @@ import BaseHead from '../components/BaseHead.astro';
 import MiniNav from '../components/MiniNav.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import '../style/index.css';
+
+// 斜线标记可以停下来选词的位置，撇号只分隔音节。
+const intro = [
+	['你好', "ni'hao"], ['，'], ['我或许是', "wo/huo'xu'shi"],
+	['洛濔', "luo'mi"], ['吧', 'ba'], ['，'], ['这里大概就是', "zhe'li/da'gai/jiu'shi"],
+	['我的个人主页', "wo'de/ge'ren'zhu'ye"],
+	['owo'], ['。'],
+];
+
+const menu = [
+	{
+		href: '/moments', label: '动态',
+		words: [['呃', 'e'], ['，'], ['我真的会', "wo/zhen'de'hui"], ['写这个吗', "xie/zhe'ge'ma"], ['。（'], ['真的有人', "zhen'de/you'ren"], ['访问吗', "fang'wen'ma"], ['）']],
+	},
+	{
+		href: '/about', label: '关于',
+		words: [['一些关于', "yi'xie/guan'yu"], ['[[生物学]]'], ['的东西', "de/dong'xi"]],
+		aside: ['啥也没有', "sha'ye/mei'you"],
+	},
+	{
+		href: '/connect', label: '联系',
+		words: [['不要联系我', "bu'yao/lian'xi'wo"], ['。']],
+	},
+	{
+		href: '/links', label: '友链',
+		words: [['空的', "kong'de"], ['，'], ['欢迎交换', "huan'ying/jiao'huan"], ['~']],
+	},
+];
 ---
 
 <!doctype html>
@@ -13,39 +41,39 @@ import '../style/index.css';
 	</head>
 	<body>
 		<MiniNav>
-			<main id="main">
-				<div class="hello">
+			<main id="main" aria-label="nyan.work">
+				<div class="hello notranslate" lang="en" translate="no" aria-hidden="true">
 					<ul>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
-						<li><span>Hello World</span><span>Hello World</span><span>Hello World</span></li>
+						{Array.from({ length: 17 }, (_, i) => i - 8).map(row => (
+							<li class:list={{ 'focus-row': row === 0 }} style={`--row:${row};--blur:${row === 0 ? 0 : Math.min(5, Math.abs(row) + 1)}`}>
+								<span class="echo left">Hello World</span>
+								<span class="word">Hello World</span>
+								<span class="echo right">Hello World</span>
+							</li>
+						))}
 					</ul>
 				</div>
-			
-				<a id="more_btn" class="more_btn">more↗</a>
-				<div id="more_container" class="more_container">
+				<button id="more_btn" class="more_btn notranslate" translate="no" aria-expanded="false" aria-controls="more_container">more↗</button>
+				<div id="more_container" class="more_container" inert>
 					<div class="more_page">
 						<h1>More...</h1>
-						<div id="more_info"> <h3>nyan.work</h3> <p id="more_info_content"></p> </div>
+						<div id="more_info">
+							<h3>{SITE_TITLE}</h3>
+							<div id="more_info_content" aria-live="polite">
+								<div class="info-track">
+									{[intro, ...menu.map(item => item.words)].map((words, i) => (
+										<p class="info-line" data-words={JSON.stringify(words)} aria-hidden={i !== 0} inert={i !== 0}>
+											<span class="intro-text">{words.map(([word]) => word.startsWith('[[')
+												? <a class="topic" href="/secretnya" aria-live="off" aria-label="secretnya" translate="no">{word}</a>
+												: word)}{menu[i - 1]?.aside && <small class="aside" data-pinyin={menu[i - 1].aside[1]}>{menu[i - 1].aside[0]}</small>}</span>
+											<span class="intro-preview" aria-hidden="true" translate="no"><span class="committed"></span><span class="pinyin"></span></span>
+										</p>
+									))}
+								</div>
+							</div>
+						</div>
 						<ul class="more_menu">
-							<li><a href="/about">关于</a></li>
-							<li><a href="/moments">动态</a></li>
-							<li><a href="/connect">联系</a></li>
-							<li><a href="/links">友链</a></li>
+							{menu.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}
 						</ul>
 					</div>
 				</div>

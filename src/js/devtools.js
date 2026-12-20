@@ -1,8 +1,4 @@
-$(document).ready(function () {
-    alert("Dev Mode"); 
-    $(".hb").click(function () {
-        hr = $("body").scrollTop();
-        $(".hr").text(hr);
+document.querySelector('.hb')?.addEventListener('click', () => {
+  const output = document.querySelector('.hr');
+  if (output) output.textContent = String(document.body.scrollTop);
 });
-});
-

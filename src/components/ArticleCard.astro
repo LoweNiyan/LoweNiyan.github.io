@@ -25,7 +25,7 @@ const { entry, index = 0 } = Astro.props;
 const loading = index < 4 ? 'eager' : 'lazy';
 ---
 
-<div class="log-card-article" data-entry-id={entry.id}>
+<div class="log-card-article" tabindex="0" data-entry-id={entry.id}>
   <div class="card-img-wrap">
     {entry.imageMeta
       ? <Image src={entry.imageMeta} alt="" loading={loading} />
