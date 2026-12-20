@@ -47,45 +47,48 @@ const navItems = [
 ---
 
 <div class="nav-page-backdrop" aria-hidden="true"></div>
-<div class="mini-nav-bar" id="nav-bar">
-  <span class="mini-nav-breadcrumb" aria-label="当前路径">
-    {crumbs.map((c, i) => (
-      <>
-        {i > 0 && <span class="crumb-sep" aria-hidden="true">›</span>}
-        {c.url
-          ? <a href={c.url} class="crumb-link">{c.label}</a>
-          : <span class="crumb-current" aria-current="page">{c.label}</span>
-        }
-      </>
-    ))}
-  </span>
-  <button
-    id="nav-toggle"
-    class="mini-nav-toggle"
-    aria-label="打开导航菜单"
-    aria-expanded="false"
-  >☰</button>
-</div>
-
-<nav id="nav-sidebar" class="mini-nav-sidebar" role="dialog" aria-modal="true" aria-label="导航菜单">
-  <div class="nav-sidebar-panel">
-    <div class="nav-sidebar-header">
-      <span class="nav-sidebar-title">导航</span>
-    </div>
-    <div>
-      <ul class="nav-sidebar-links">
-        {navItems.map((item) => (
-          <li class:list={{ active: isActive(item.url) }}>
-            <a href={item.url}>{item.label}</a>
-          </li>
-        ))}
-      </ul>
-    </div>
-    <div class="nav-sidebar-footer">
-      <span class="nav-sidebar-domain">nyan.work</span>
-    </div>
+<div id="nav-drawer">
+  <div class="mini-nav-bar" id="nav-bar">
+    <span class="mini-nav-breadcrumb" aria-label="当前路径">
+      {crumbs.map((c, i) => (
+        <>
+          {i > 0 && <span class="crumb-sep" aria-hidden="true">›</span>}
+          {c.url
+            ? <a href={c.url} class="crumb-link">{c.label}</a>
+            : <span class="crumb-current" aria-current="page">{c.label}</span>
+          }
+        </>
+      ))}
+    </span>
+    <button
+      id="nav-toggle"
+      class="mini-nav-toggle"
+      aria-label="打开导航菜单"
+      aria-expanded="false"
+      aria-controls="nav-sidebar"
+    >☰</button>
   </div>
-</nav>
+
+  <nav id="nav-sidebar" class="mini-nav-sidebar" aria-label="导航菜单" inert>
+    <div class="nav-sidebar-panel">
+      <div class="nav-sidebar-header">
+        <span class="nav-sidebar-title">导航</span>
+      </div>
+      <div>
+        <ul class="nav-sidebar-links">
+          {navItems.map((item) => (
+            <li class:list={{ active: isActive(item.url) }}>
+              <a href={item.url}>{item.label}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="nav-sidebar-footer">
+        <span class="nav-sidebar-domain">nyan.work</span>
+      </div>
+    </div>
+  </nav>
+</div>
 
 <div id="page-content" class="page-content">
   <slot />
@@ -325,58 +328,92 @@ const navItems = [
 </style>
 
 <script>
-  document.addEventListener('astro:page-load', function () {
+  document.addEventListener('astro:page-load', () => {
     // 兜底：确保根元素/body 始终为黑色，避免侧边栏打开时露出白底
     document.documentElement.style.backgroundColor = '#000';
     document.body.style.backgroundColor = '#000';
 
+    const drawer = document.getElementById('nav-drawer');
     const toggle = document.getElementById('nav-toggle');
     const sidebar = document.getElementById('nav-sidebar');
     const content = document.getElementById('page-content');
     const navBar = document.getElementById('nav-bar');
+    const breadcrumb = navBar?.querySelector<HTMLElement>('.mini-nav-breadcrumb');
+    const panel = sidebar?.querySelector<HTMLElement>('.nav-sidebar-panel');
 
-    if (!toggle || !sidebar || !content || !navBar) return;
+    if (!drawer || !toggle || !sidebar || !content || !navBar || !breadcrumb || !panel) return;
+
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    let previousOverflow = '';
+
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+    const menuLinks = () => Array.from(panel.querySelectorAll<HTMLAnchorElement>('a[href]'));
 
     function open() {
+      previousOverflow = document.body.style.overflow;
+      sidebar.inert = false;
       toggle.setAttribute('aria-expanded', 'true');
       toggle.setAttribute('aria-label', '关闭导航菜单');
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+      drawer.setAttribute('aria-label', '导航菜单');
       sidebar.classList.add('open');
       content.classList.add('shifted');
       navBar.classList.add('shifted');
       document.body.style.overflow = 'hidden';
+
+      content.inert = true;
+      breadcrumb.inert = true;
+      (menuLinks()[0] ?? toggle).focus({ preventScroll: true });
     }
 
-    function closeNav() {
+    function closeNav(restoreFocus = true) {
       toggle.setAttribute('aria-expanded', 'false');
       toggle.setAttribute('aria-label', '打开导航菜单');
+      drawer.removeAttribute('role');
+      drawer.removeAttribute('aria-modal');
+      drawer.removeAttribute('aria-label');
+      if (restoreFocus) toggle.focus({ preventScroll: true });
+      sidebar.inert = true;
+      content.inert = false;
+      breadcrumb.inert = false;
       sidebar.classList.remove('open');
       content.classList.remove('shifted');
       navBar.classList.remove('shifted');
-      document.body.style.overflow = '';
+      document.body.style.overflow = previousOverflow;
     }
 
-    toggle.addEventListener('click', function () {
-      const isOpen = toggle.getAttribute('aria-expanded') === 'true';
-      if (isOpen) closeNav();
+    toggle.addEventListener('click', () => {
+      if (isOpen()) closeNav();
       else open();
-    });
+    }, options);
 
-    sidebar.addEventListener('click', function (e) {
-      if (sidebar.classList.contains('open') && !e.target.closest('.nav-sidebar-panel')) {
+    // An inert page no longer receives pointer events; handle outside dismissal on the document.
+    document.addEventListener('click', (e) => {
+      if (isOpen() && e.target instanceof Node && !navBar.contains(e.target) && !panel.contains(e.target)) {
         closeNav();
       }
-    });
+    }, options);
 
-    content.addEventListener('click', function () {
-      if (sidebar.classList.contains('open')) {
+    document.addEventListener('keydown', (e) => {
+      if (!isOpen()) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
         closeNav();
+      } else if (e.key === 'Tab') {
+        const stops = [toggle, ...menuLinks()];
+        const current = stops.findIndex((element) => element === document.activeElement);
+        if (current === -1 || (e.shiftKey ? current === 0 : current === stops.length - 1)) {
+          e.preventDefault();
+          stops[e.shiftKey ? stops.length - 1 : 0].focus({ preventScroll: true });
+        }
       }
-    });
+    }, options);
 
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && sidebar.classList.contains('open')) {
-        closeNav();
-      }
-    });
+    document.addEventListener('astro:before-swap', () => {
+      if (isOpen()) closeNav(false);
+      controller.abort();
+    }, { once: true });
   });
 </script>
