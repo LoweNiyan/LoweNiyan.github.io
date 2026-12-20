@@ -1,38 +1,346 @@
 ---
+import { Image } from 'astro:assets';
+import sky from '../assets/img/about-sky.png';
+import legend from '../assets/img/legend.png';
+import legendBlue from '../assets/img/legend-blue.png';
 import BaseHead from '../components/BaseHead.astro';
 import MiniNav from '../components/MiniNav.astro';
-import { SITE_TITLE } from '../consts';
-
-const pageTitle = "About - " + SITE_TITLE;
+const siteName = '尼亚沃克';
 ---
 
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <BaseHead title={pageTitle} description="关于 nyan.work 和站长洛濔。" />
-    <style>
-      body {
-        background: #000;
-        color: #ddd;
-        font-family: inherit;
-        margin: 0;
-      }
-      main {
-        max-width: 680px;
-        margin: 0 auto;
-        padding: 4em 1em;
-        min-height: 100vh;
-        min-height: 100dvh;
-        box-sizing: border-box;
-      }
-    </style>
+    <BaseHead title={`关于 - ${siteName}`} description={`关于${siteName}和站长洛濔。`} />
   </head>
   <body>
-    <MiniNav>
-      <main>
-        <h1>关于 Nyan.work 以及它的主人</h1>
-        <p>这里还没写东西喵～</p>
-      </main>
+    <MiniNav siteName={siteName}>
+      <div class="portal">
+        <div class="sheet">
+          <header>
+            <Image src={sky} alt="" loading="eager" />
+            <a href="/" translate="no">{siteName}</a>
+          </header>
+          <nav aria-label="栏目导航">
+            <a href="/">首页</a>
+            <a href="/moments">动态</a>
+            <a href="/about" aria-current="page">关于</a>
+            <a href="/connect">联系</a>
+            <a href="/links">友链</a>
+          </nav>
+          <div class="location">您现在的位置：<a href="/">首页</a> &gt;&gt; 关于</div>
+          <main>
+            <article>
+              <h1>关于{siteName}以及它的主人</h1>
+              <div class="tools">
+                <span>来源：{siteName}</span>
+                <span>字号：【<button data-size="20">大</button>
+                  <button data-size="16" aria-pressed="true">中</button>
+                  <button data-size="14">小</button>】</span>
+                <button id="print-article">【打印本页】</button>
+              </div>
+              <div class="article-body"></div>
+            </article>
+          </main>
+          <footer>版权所有　© {new Date().getFullYear()} 洛濔　{siteName}</footer>
+        </div>
+        <aside class="service" aria-label="在线客服">
+          <button type="button" aria-label="关闭客服窗口">×</button>
+          <a href="/connect">
+            <strong>在线服务</strong>
+            <span>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M3 13v-2a9 9 0 0 1 18 0v5q0 5-8 5" />
+                <path fill="#3895df" d="M3 11h4v6H3zM17 11h4v6h-4zM10 20h3v2h-3z" />
+              </svg>
+              联系客服
+            </span>
+          </a>
+        </aside>
+        <aside class="promo" aria-label="《猫猫传奇》广告">
+          <button class="dismiss" type="button">本页不再显示</button>
+          <Image src={legend} width={560} alt="猫猫传奇，一刀999" loading="eager" />
+          <Image class="blue-frame" src={legendBlue} width={560} alt="" loading="eager" />
+          <div class="loot" role="status">登录就送屠龙刀</div>
+          <small>广告</small>
+          {['闪避！喵～', '暴击！猫毛＋999', '获得一条小鱼干', '复活次数＋1', '又点错了喵'].map((line, index) => (
+            <button type="button" class="decoy" data-quip={line} aria-label={`假关闭按钮 ${index + 1}`}>×</button>
+          ))}
+        </aside>
+      </div>
     </MiniNav>
+    <script>
+      const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+      document.addEventListener('astro:page-load', () => {
+        const article = document.querySelector<HTMLElement>('.portal article');
+        if (!article) return;
+        const sizes = article.querySelectorAll<HTMLButtonElement>('[data-size]');
+        sizes.forEach(button => {
+          button.onclick = () => {
+            article.style.fontSize = button.dataset.size + 'px';
+            sizes.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+          };
+        });
+        article.querySelector<HTMLButtonElement>('#print-article')!.onclick = () => window.print();
+        const service = document.querySelector<HTMLElement>('.service')!;
+        service.querySelector('button')!.onclick = () => service.hidden = true;
+        const promo = document.querySelector<HTMLElement>('.promo')!;
+        promo.querySelector<HTMLButtonElement>('.dismiss')!.onclick = () => promo.hidden = true;
+        promo.querySelectorAll<HTMLButtonElement>('.decoy').forEach(button => {
+          button.onclick = () => {
+            promo.querySelector('.loot')!.textContent = button.dataset.quip!;
+            if (systemMotion.matches || document.documentElement.hasAttribute('data-reduce-motion')) return;
+            promo.animate(
+              [{ transform: 'translateY(calc(100% + 44px))' }, { transform: 'translateY(0)' }],
+              { duration: 330, easing: 'ease-out' },
+            );
+          };
+        });
+      });
+    </script>
   </body>
 </html>
+
+<style>
+  .portal {
+    min-height: 100dvh;
+    background: linear-gradient(#c2e1fb, #f0f6fb 380px);
+    color: #333;
+    font: 12px SimSun, "宋体", serif;
+  }
+  .sheet {
+    max-width: 1000px;
+    margin: auto;
+    background: white;
+    box-shadow: 0 0 9px #32608a40;
+  }
+  header {
+    position: relative;
+    isolation: isolate;
+    background: #a6d9ff;
+    height: 150px;
+    padding: 40px 5%;
+    color: #07549c;
+  }
+  header img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 27%;
+    z-index: -1;
+    mask-image: linear-gradient(to right, #0006, #000 45%);
+  }
+  header a {
+    color: inherit;
+    font: bold 54px/1.1 KaiTi, STKaiti, SimSun, serif;
+    letter-spacing: .12em;
+    text-shadow: 2px 2px white, 3px 3px 3px #20569366;
+  }
+  nav {
+    display: flex;
+    background: linear-gradient(#469be1, #126ac1 49%, #0355a8 50%, #126bc0);
+    border-block: 1px solid #034d97;
+  }
+  nav a {
+    flex: 1;
+    text-align: center;
+    font: bold 16px/36px SimSun, "宋体", serif;
+    letter-spacing: .3em;
+    text-shadow: 1px 1px #003c81;
+  }
+  nav a + a { border-left: 1px solid #91caf6; box-shadow: -1px 0 #115797; }
+  nav a:hover, nav [aria-current] { background: #00367766; color: #fff398; }
+  .location {
+    padding: 0 2%;
+    line-height: 32px;
+    background: linear-gradient(white, #e3eff9);
+    border-bottom: 1px solid #b8cfe4;
+  }
+  .location::before { content: "▶"; margin-right: 6px; color: #1464aa; }
+  .location a, button { color: #034f95; }
+  .location a:hover, button:hover, button[aria-pressed="true"] { color: #b00; text-decoration: underline; }
+  main { padding: 35px 5% 0; }
+  article { font-size: 16px; }
+  h1 { color: #073f80; text-align: center; font: bold clamp(20px, 4vw, 26px)/1.5 SimSun, "宋体", serif; }
+  .tools {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 1.5em;
+    margin-top: 16px;
+    border-block: 1px dashed #b3bdc7;
+    color: #555;
+    font: 12px/32px SimSun, "宋体", serif;
+  }
+  button { font: inherit; border: none; background: none; }
+  .article-body { min-height: max(300px, 100dvh - 430px); padding-block: 2em; line-height: 2; }
+  footer { text-align: center; line-height: 54px; border-top: 3px solid #176aba; background: #edf5fc; }
+  .portal { --promo-width: min(280px, 68vw, 50dvh); }
+  .portal:has(.promo:not([hidden])) .service {
+    --clearance: calc(var(--promo-width) / 2 + 78px);
+  }
+  .promo {
+    width: calc(var(--promo-width) + 8px);
+    border: 4px ridge #ffbf42;
+    background: #250400;
+    box-shadow: 0 0 0 2px #500900, 0 4px 14px #2b0000a6;
+    color: #fff;
+    font-family: "Microsoft YaHei", sans-serif;
+    --cycle: .8s steps(1) infinite;
+    border-color: #ff3612;
+    animation: pop-up .45s ease-out 1.2s backwards, neon var(--cycle);
+  }
+  .promo img { display: block; width: 100%; height: auto; }
+  .blue-frame {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    animation: swap-frame var(--cycle);
+  }
+  @keyframes swap-frame { 50% { opacity: 1; } }
+  @keyframes neon {
+    50% { border-color: #008aff; box-shadow: 0 0 0 2px #03145b, 0 0 12px #008aff; }
+  }
+  .promo small {
+    position: absolute;
+    left: 2px;
+    bottom: 38px;
+    padding: 1px 3px;
+    background: #000a;
+  }
+  .loot {
+    text-align: center;
+    font: 900 15px/34px SimHei, sans-serif;
+    color: #ffed85;
+    text-shadow: 0 1px #310000, 0 0 5px #f60;
+    border-top: 2px solid #fabe53;
+    background: linear-gradient(90deg, #230000, #b81503, #230000);
+  }
+  .promo button {
+    position: absolute;
+    color: white;
+    text-decoration: none;
+    background: #151515;
+    border: 1px solid #eee;
+    font: bold 19px/1 Arial, sans-serif;
+    width: 24px;
+    height: 24px;
+  }
+  .promo button:hover, .promo button:focus-visible { filter: brightness(1.4); outline: 2px solid gold; }
+  .promo .dismiss {
+    right: -5px;
+    bottom: calc(100% + 4px);
+    width: 96px;
+    height: 26px;
+    font-size: 13px;
+    border-color: #e8b455;
+    background: #390802;
+  }
+  .promo .decoy {
+    transition: none;
+  }
+  .promo .decoy:nth-of-type(2) {
+    top: -9px; left: -9px;
+    width: 30px; height: 30px;
+    font-size: 25px;
+    border-radius: 50%;
+    background: #151515bf;
+    color: #ff4438;
+  }
+  .promo .decoy:nth-of-type(3) {
+    top: 2px; right: 2px;
+    background: #bb1200;
+    border: 2px outset #ffb352;
+  }
+  .promo .decoy:nth-of-type(4) {
+    top: 0; right: 32px;
+    color: #51eaff;
+    font-size: 31px;
+    text-shadow: 1px 1px 2px black;
+    border: none;
+    background: transparent;
+  }
+  .promo .decoy:nth-of-type(5) {
+    bottom: 5px; left: 5px;
+    font-size: 14px;
+    background: #ddd;
+    border: 2px outset white;
+    color: #163cc2;
+  }
+  .promo .decoy:nth-of-type(6) {
+    bottom: 3px; right: 3px;
+    width: 30px; height: 30px;
+    font-size: 27px;
+    color: gold;
+    border: none;
+    background: transparent;
+  }
+  @keyframes pop-up {
+    from { visibility: hidden; transform: translateY(calc(100% + 44px)); }
+    to { visibility: visible; transform: translateY(0); }
+  }
+  .service, .promo {
+    position: fixed;
+    z-index: 1;
+    right: 10px;
+    bottom: calc(10px + var(--clearance, 0px));
+    transition: none;
+  }
+  .service {
+    border: 1px solid #024e9d;
+    background: linear-gradient(white, #d6eeff);
+    box-shadow: 2px 3px 4px #00356855;
+    animation: drift-x 17s -2s linear infinite alternate, drift-y 12s -4s linear infinite alternate;
+  }
+  @keyframes drift-x {
+    from { translate: 0; }
+    to { translate: min(0px, calc(100% + 20px - 100vw)); }
+  }
+  @keyframes drift-y {
+    from { transform: translateY(0); }
+    to { transform: translateY(min(0px, calc(100% + 78px + var(--clearance, 0px) - 100dvh))); }
+  }
+  .service:is(:hover, :focus-within, :active) { animation-play-state: paused; }
+  :global(html[data-reduce-motion]) :is(.service, .promo, .blue-frame) { animation: none; }
+  .service strong {
+    display: block;
+    padding-left: 8px;
+    line-height: 26px;
+    background: linear-gradient(#489dea, #0356ae);
+  }
+  .service button {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 22px;
+    height: 22px;
+    color: white;
+    font: bold 16px Arial, sans-serif;
+    background: linear-gradient(#ff9468, #d23611);
+    border: 1px solid white;
+  }
+  .service span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    font: bold 16px SimSun, "宋体", serif;
+    color: #04559d;
+  }
+  .service a:hover span { color: #be2600; text-decoration: underline; }
+  @media (max-width: 620px) {
+    header { height: 112px; padding-top: 32px; overflow: hidden; }
+    header a { font-size: 38px; }
+    header img { mask-image: linear-gradient(to right, #0005, #000 75%); }
+    nav a { font-size: 14px; }
+    .tools { column-gap: .5em; }
+  }
+  @media print {
+    :global(#nav-drawer), :global(.nav-page-backdrop), header, nav, .location, .tools, footer, .service, .promo { display: none; }
+    .portal { background: white; }
+    .sheet { box-shadow: none; }
+  }
+</style>

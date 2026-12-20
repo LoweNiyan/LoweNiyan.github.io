@@ -2,6 +2,7 @@
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 interface Props {
+  siteName?: string;
   currentTitle?: string;
   breadcrumb?: Array<{ label: string; url?: string }>;
 }
@@ -87,7 +88,7 @@ const navItems = [
       </div>
       <footer class="nav-sidebar-footer">
         <span>© {new Date().getFullYear()} <span class="nav-sidebar-author">洛濔</span></span>
-        <span class="nav-sidebar-domain" translate="no" title={SITE_DESCRIPTION}>{SITE_TITLE}</span>
+        <span class="nav-sidebar-domain" translate="no" title={Astro.props.siteName ?? SITE_DESCRIPTION}>{Astro.props.siteName ?? SITE_TITLE}</span>
       </footer>
     </div>
   </nav>
