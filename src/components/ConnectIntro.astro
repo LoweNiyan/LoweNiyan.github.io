@@ -1,0 +1,301 @@
+---
+import sky from '../assets/img/about-sky.png';
+
+// 只改变各段的长度。圆角半径、字距和笔画宽度都保持不变。
+function lettering(widths: number[]) {
+  let x = 0;
+  return Array.from('CONNECT', (letter, i) => {
+    const width = widths[i];
+    const left = x + 7;
+    const right = x + width - 7;
+    const center = x + width / 2;
+    x += width + 13;
+    switch (letter) {
+      case 'C':
+      case 'O': {
+        const bowl = `M${right} 44 Q${right} 23 ${right-22} 23 H${left+22}
+          Q${left} 23 ${left} 45 V61 Q${left} 83 ${left+22} 83 H${right-22}
+          Q${right} 83 ${right} 61`;
+        return letter === 'O' ? bowl + ' Z' : bowl;
+      }
+      case 'N':
+        return `M${left} 90 V23 H${left+4} L${right-4} 83 H${right} V16`;
+      case 'E':
+        return `M${right+7} 23 H${left} V83 H${right+7} M${left} 53 H${right+1}`;
+      case 'T':
+        return `M${left-7} 23 H${right+7} M${center} 23 V90`;
+    }
+  }).join(' ');
+}
+
+// 前 400ms 只收 6%，接着 200ms 收 84%。各段斜率连续，末尾 200ms 分四次收笔。
+const extended = [428, 288, 230, 212, 194, 188, 160];
+const settled = [64, 64, 64, 64, 58, 64, 64];
+function frame(progress: number) {
+  return lettering(extended.map((width, i) =>
+    Math.round((width + (settled[i] - width) * progress) * 10) / 10,
+  ));
+}
+const smooth = [0, .06, .55, .90, .968].map(frame);
+const finish = [.968, .982, .992, .998, 1].map(frame);
+---
+<contact-intro class="connect-intro" aria-hidden="true">
+  <div class="scene">
+    <img class="sky" src={sky.src} alt="" />
+    <div class="grid"></div>
+    <div class="masthead">
+      <b>NYAN.WORK</b><span>个人档案　 /　 CONTACT</span><i>{Array.from({ length: 5 }, (_, i) => <em style={`--i:${i}`}>×</em>)}</i>
+    </div>
+    <div class="band">
+      <div class="plate"></div>
+      <div class="flight">
+        <svg viewBox="0 0 400 400" fill="none">
+          <g stroke="var(--paper)">
+            <circle cx="200" cy="200" r="157" opacity=".45"/>
+            <circle cx="200" cy="200" r="171" stroke-dasharray="1 8" stroke-width="5"/>
+            <path d="M8 200h384M200 8v384" opacity=".4"/>
+            <path d="M37 200h12m302 0h12M200 37v12m0 302v12" stroke-width="4"/>
+            <path class="route" d="M-14 306C190 362 47 163 206 197Q305 208 410 0" stroke-dasharray="5 6" stroke-width="2"/>
+          </g>
+          <g class="plane">
+            <path fill="#ad443b" d="M151 221 320 89 175 312Z"/>
+            <path fill="var(--peach)" d="M175 312 192 241 254 267Z"/>
+            <path fill="#fffaf0" d="M69 185 320 89 151 221Z"/>
+            <path fill="var(--paper)" d="M320 89 264 301 174 232Z"/>
+            <path fill="#ffdfbd" d="M174 232 320 89 196 249Z"/>
+          </g>
+        </svg>
+      </div>
+      <div class="copy">
+        <div class="name">
+          <svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 1h30v22H1z M1 1l15 13L31 1"/>
+          </svg>
+          洛濔 <span>LOWENIYAN</span>
+        </div>
+        <svg class="type" viewBox="-3 0 526 106" fill="none" stroke="currentColor" stroke-width="20">
+          <path d={smooth[0]}>
+            <animate attributeName="d" values={smooth.join(';')} begin=".12s" dur=".8s"
+              keyTimes="0;.5;.625;.75;1" calcMode="spline"
+              keySplines=".3333 0 .6667 0;.42 .03857 .81 .23224;.13 .73543 .54 .92114;.3333 .58824 .6667 .86275" fill="freeze" />
+            <animate attributeName="d" values={finish.join(';')} begin=".92s" dur=".2s"
+              keyTimes="0;.18;.4;.67;1" calcMode="discrete" fill="freeze" />
+          </path>
+        </svg>
+        <div class="rule"></div>
+        <div class="channels"><span>电子邮箱</span><span>哔哩哔哩</span><span>GitHub</span><span>微信公众号</span></div>
+      </div>
+    </div>
+    <div class="base"><span>＋</span><i></i><span>＋</span></div>
+  </div>
+</contact-intro>
+
+<style>
+  .connect-intro {
+    --ink: #17191d;
+    --peach: #ffb782;
+    --coral: #f87861;
+    --paper: #fff8ed;
+    --ease: cubic-bezier(.16,.82,.18,1);
+    --cut: cubic-bezier(.74,0,.16,1);
+    position: fixed;
+    inset: 0;
+    z-index: 11000;
+    overflow: hidden;
+    color: var(--paper);
+    font: bold clamp(10px, 1vw, 15px)/1.2 Arial, sans-serif;
+    letter-spacing: .08em;
+    visibility: hidden;
+    animation: hold 2.08s both;
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .connect-intro { visibility: hidden !important; }
+  }
+  :global(html:is([data-reduce-motion], :has(#nav-settings select option[value="none"]:checked))) .connect-intro {
+    visibility: hidden !important;
+  }
+  .scene, .sky, .grid, .plate, .band::before, .band::after {
+    position: absolute;
+    inset: 0;
+  }
+  .scene {
+    overflow: hidden;
+  }
+  .sky {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: none;
+    animation: dock .65s 1.43s var(--cut) both;
+  }
+  .grid {
+    background:
+      linear-gradient(180deg,#18181866,transparent 30%,#ffffff55 90%),
+      repeating-linear-gradient(90deg,#ffffff35 0 1px,transparent 1px 10%);
+  }
+  .masthead, .base, .name, .channels { display: flex; align-items: center; }
+  .masthead, .base { position: absolute; left: 7%; right: 7%; gap: 1.5em; }
+  .grid, .base { animation: clear .32s 1.3s both; }
+  .masthead { top: 7%; animation: rise .65s var(--ease) both, clear .32s 1.3s forwards; }
+  .masthead b { background: var(--ink); padding: .65em 1em; }
+  .masthead i { margin-left: auto; font: 700 clamp(14px, 1.8vw, 28px)/1 Arial, sans-serif; letter-spacing: .16em; white-space: nowrap; }
+  .masthead em {
+    font-style: normal;
+    animation: cross-on .22s calc(.22s + var(--i) * 95ms) both;
+  }
+  @keyframes cross-on {
+    0% { opacity: 0; }
+    24%, 100% { opacity: 1; }
+    52% { opacity: .12; }
+  }
+  .base { bottom: 7%; color: var(--ink); font-size: 1.4em; }
+  .base i { flex: 1; height: 1px; background: currentColor; transform-origin: left; animation: draw 1s var(--ease) both; }
+  .band {
+    position: absolute;
+    inset: 50% 0 auto;
+    transform: translateY(-50%);
+    height: min(35vw, 53vh);
+    display: flex;
+    align-items: center;
+  }
+  .band::before, .band::after, .plate {
+    content: '';
+    animation: enter .64s var(--ease) both, leave .44s 1.34s var(--cut) forwards;
+  }
+  .band::before { background: var(--coral); }
+  .band::after { background: var(--peach); animation-delay: .065s,1.28s; }
+  .plate {
+    z-index: 1;
+    background: linear-gradient(110deg,#13161aff 25%,#19191eef 60%,#15151abf);
+    animation-delay: .13s,1.22s;
+  }
+  .flight {
+    position: absolute;
+    z-index: 2;
+    right: 8%;
+    height: 122%;
+    aspect-ratio: .85;
+    background: linear-gradient(110deg,var(--coral) 66%,#ff9773 66%);
+    clip-path: polygon(19% 0,100% 0,81% 100%,0 100%);
+    animation: develop .75s .08s var(--ease) backwards, close-photo .39s 1.23s var(--cut) forwards;
+  }
+  .flight svg {
+    position: absolute;
+    width: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    overflow: visible;
+  }
+  .route { animation: trail 1.7s linear both; }
+  .plane {
+    transform-origin: 50% 50%;
+    animation: fly-in .86s .13s cubic-bezier(.13,.76,.16,1) both,
+               fly-out .44s 1.12s cubic-bezier(.7,0,.85,.35) forwards;
+  }
+  @keyframes trail { to { stroke-dashoffset: -99; } }
+  @keyframes fly-in {
+    from { transform: translate(-315px,95px) rotate(75deg); }
+    54% { transform: translate(-35px,18px) rotate(-9deg); }
+    to { transform: translate(0) rotate(0); }
+  }
+  @keyframes fly-out {
+    25% { transform: translate(9px,1px) rotate(-6deg); }
+    to { transform: translate(245px,-306px) rotate(-24deg); }
+  }
+  .copy {
+    z-index: 3;
+    margin-left: 8%;
+    font-size: min(9.15vw, 15vh);
+    clip-path: inset(0);
+    animation: retract .36s 1.19s var(--cut) forwards;
+  }
+  .name { gap: .75em; font-size: .22em; animation: rise .49s .22s var(--ease) both; }
+  .name svg { width: 1.22em; color: var(--peach); }
+  .name span { color: var(--peach); font-size: .58em; letter-spacing: .15em; }
+  .type path { transition: none; }
+  .type {
+    display: block;
+    width: 5.02em;
+    overflow: hidden;
+    animation: ink .25s .12s both;
+  }
+  .rule { height: max(2px,.025em); background: var(--peach); transform-origin: left; animation: draw .72s .16s var(--ease) both; }
+  .channels { margin-top: 1.2em; font-size: clamp(10px,.12em,18px); gap: 1.6em; letter-spacing: .06em; animation: rise .53s .39s var(--ease) both; }
+  .channels::before { content: ''; width: .65em; height: .65em; background: var(--coral); animation: blink .26s .87s both; }
+  .channels::after { content: ''; margin-left: auto; width: 4em; height: .85em; background: repeating-linear-gradient(-60deg,var(--peach) 0 3px,transparent 3px 6px); }
+  @media (max-aspect-ratio: 1/1) {
+    .band { height: 51vh; top: 55%; align-items: flex-end; }
+    .flight { height: min(36vh,68vw); right: 7%; bottom: 56%; }
+    .copy { font-size: min(16vw,10vh); margin: 0 0 5vh 8%; }
+    .channels { gap: 1em; }
+    .channels::after { width: 2em; }
+    .name { font-size: .26em; }
+    .masthead { top: 4%; gap: .75em; }
+    .masthead em {
+    font-style: normal;
+    animation: cross-on .22s calc(.22s + var(--i) * 95ms) both;
+  }
+  @keyframes cross-on {
+    0% { opacity: 0; }
+    24%, 100% { opacity: 1; }
+    52% { opacity: .12; }
+  }
+  .base { bottom: 5%; }
+  }
+  @media (max-width: 370px) {
+    .masthead span { font-size: 9px; letter-spacing: 0; }
+    .masthead i { letter-spacing: .06em; }
+  }
+  @keyframes hold { 0%,99.99% { visibility: visible; } 100% { visibility: hidden; } }
+  @keyframes clear { to { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(1.3em); } }
+  @keyframes draw { from { transform: scaleX(0); } }
+  @keyframes enter { from { transform: translateX(-101%); } }
+  @keyframes leave { to { transform: translateX(101%); } }
+  @keyframes develop { from { clip-path: polygon(100% 0,100% 0,81% 100%,81% 100%); } }
+  @keyframes close-photo { to { clip-path: polygon(100% 0,100% 0,81% 100%,81% 100%); } }
+  @keyframes retract { to { clip-path: inset(0 0 0 100%); opacity: 0; } }
+  @keyframes ink { from { opacity: 0; } }
+  @keyframes blink { 0%,55%,100% { opacity: 1; } 32%,77% { opacity: .1; } }
+  @keyframes dock {
+    from { filter: saturate(0); }
+    to {
+      left: var(--target-x);
+      top: var(--target-y);
+      width: var(--target-width);
+      height: var(--target-height);
+      filter: saturate(.6);
+    }
+  }
+</style>
+
+<script>
+  class ContactIntro extends HTMLElement {
+    private cleanup?: () => void;
+
+    connectedCallback() {
+      const header = document.querySelector<HTMLElement>('.weblog header');
+      if (!header) return;
+      const measure = () => {
+        const { left, top, width, height } = header.getBoundingClientRect();
+        this.style.setProperty('--target-x', left + 'px');
+        this.style.setProperty('--target-y', top + 'px');
+        this.style.setProperty('--target-width', width + 'px');
+        this.style.setProperty('--target-height', height + 'px');
+      };
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(header);
+      document.addEventListener('scroll', measure, true);
+      this.cleanup = () => {
+        observer.disconnect();
+        document.removeEventListener('scroll', measure, true);
+      };
+      Promise.allSettled(this.getAnimations().map(a => a.finished)).then(this.cleanup);
+    }
+
+    disconnectedCallback() { this.cleanup?.(); }
+  }
+  customElements.define('contact-intro', ContactIntro);
+</script>

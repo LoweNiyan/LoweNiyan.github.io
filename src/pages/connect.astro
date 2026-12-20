@@ -1,137 +1,127 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
+import ConnectIntro from '../components/ConnectIntro.astro';
 import MiniNav from '../components/MiniNav.astro';
-import { SITE_TITLE } from '../consts';
 import { Image } from 'astro:assets';
-import weixinQR from '../assets/img/公众号二维码.jpg'
+import weixinQR from '../assets/img/公众号二维码.jpg';
+import testImage from '../assets/img/test_image.jpg';
+import sky from '../assets/img/about-sky.png';
+import avatar from '../assets/img/bili-avatar.jpg';
 import '../style/connect.css';
 
-const pageTitle = "Connect - " + SITE_TITLE;
+const bilibili = 'https://space.bilibili.com/229582128';
+const github = 'https://github.com/LoweNiyan';
+const profileUrl = new URL(Astro.url.pathname, Astro.site).href;
+const profile = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: profileUrl,
+  mainEntity: {
+    '@type': 'Person',
+    name: '洛濔',
+    alternateName: 'LoweNiyan',
+    url: profileUrl,
+    image: new URL(avatar.src, Astro.site).href,
+    sameAs: [bilibili, github],
+  },
+};
+const email = 'Nyaqwertyuiop@outlook.com';
 ---
-
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <BaseHead title={pageTitle} description="通过邮箱和微信公众号联系洛濔。" />
+    <BaseHead
+      title="洛濔（LoweNiyan）的联系方式"
+      description="给洛濔（LoweNiyan）写信，或在哔哩哔哩、GitHub 和微信公众号找到我。"
+      image={avatar}
+    />
+    <script type="application/ld+json" set:html={JSON.stringify(profile)} />
   </head>
   <body>
+    <ConnectIntro />
     <MiniNav>
-      <div class="connect-page">
-        <!-- 背景色块 -->
-        <div class="connect-bg"></div>
-
-        <main class="connect-main">
-          <!-- 顶部信息 -->
-          <div class="connect-meta">
-            <span>nyan.work</span>
-            <span>/// CONNECT</span>
-          </div>
-
-          <!-- 巨型标题 -->
-          <div class="connect-hero">
-            <h1 class="connect-title">CONNECT</h1>
-            <span class="connect-title-stroke" aria-hidden="true">CONNECT</span>
-            <p class="connect-subtitle">建立连接 // EST. 2024</p>
-          </div>
-
-          <!-- 内容网格 -->
-          <div class="connect-grid">
-            <!-- Bilibili -->
-            <div class="connect-cell">
-              <span class="cell-number">01</span>
-              <h2 class="cell-title">BILIBILI</h2>
-              <div class="cell-content">
-                <a href="https://space.bilibili.com/229582128" target="_blank" rel="noopener noreferrer">
-                  洛濔
-                </a>
-                <p style="margin-top: 1em; color: var(--c-mute);">视频内容 / 动态更新</p>
+      <div class="weblog">
+        <div class="album">
+          <header>
+            <svg viewBox="0 0 740 247" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <filter id="cloud-contrast" color-interpolation-filters="sRGB">
+                  <feColorMatrix values="0 0 0 0 1
+                                         0 0 0 0 1
+                                         0 0 0 0 1
+                                         9 0 -9 0 3.65" />
+                </filter>
+                <mask id="clouds">
+                  <image href={sky.src} width="740" height="247" filter="url(#cloud-contrast)" />
+                </mask>
+              </defs>
+              <image href={sky.src} width="740" height="247" style="filter: saturate(60%)"/>
+              <g class="signal-clouds" mask="url(#clouds)">
+                <image href={testImage.src} width="740" height="205" preserveAspectRatio="none"/>
+              </g>
+            </svg>
+            <div class="mast">洛濔的自留地<small>ＮＹＡＮ．ＷＯＲＫ</small></div>
+          </header>
+          <nav aria-label="博客栏目">
+            <a href="/">首页</a><a href="/moments">动态</a><a href="/links">友链</a><a href="/about">关于本站</a><a href="/connect" aria-current="page">联系我</a>
+          </nav>
+          <main>
+            <aside>
+              <h2>博主档案</h2>
+              <Image class="portrait" src={avatar} alt="洛濔的 B 站头像" width={240} height={240} loading="eager" />
+              <strong>洛濔</strong>
+              <p>网名　LoweNiyan</p>
+              <a class="letter" href={'mailto:' + email}>✉ 给我写信</a>
+            </aside>
+            <article>
+              <h2>个人资料　»　联系方式</h2>
+              <div class="entry">
+                <h1>怎么找到洛濔？</h1>
+                <div class="byline">作者：洛濔　┊　分类：关于我</div>
+                <p>嗨，我是洛濔。路过这里，欢迎给我写封信！</p>
+                <dl>
+                  <dt>电子邮箱</dt>
+                  <dd><a href={'mailto:' + email}>{email}</a> <button type="button" data-copy={email} aria-live="polite">复制</button></dd>
+                  <dt>哔哩哔哩</dt>
+                  <dd><a href={bilibili} target="_blank" rel="noopener noreferrer">洛濔</a>　<small>UID 229582128</small></dd>
+                  <dt>GitHub</dt>
+                  <dd><a href={github} target="_blank" rel="noopener noreferrer">LoweNiyan</a></dd>
+                  <dt>微信公众号</dt>
+                  <dd><Image src={weixinQR} alt="微信公众号二维码" width={112} height={112} loading="eager" /></dd>
+                </dl>
               </div>
-            </div>
-
-            <!-- Github -->
-            <div class="connect-cell">
-              <span class="cell-number">02</span>
-              <h2 class="cell-title">GITHUB</h2>
-              <div class="cell-content">
-                <a href="https://github.com/LoweNiyan" target="_blank" rel="noopener noreferrer">
-                  NyaLowe
-                </a>
-                <p style="margin-top: 1em; color: var(--c-mute);">代码仓库 / 开源项目</p>
-              </div>
-            </div>
-
-            <!-- Email -->
-            <div class="connect-cell">
-              <span class="cell-number">03</span>
-              <h2 class="cell-title">EMAIL</h2>
-              <div class="cell-content">
-                <a href="mailto:Nyaqwertyuiop@outlook.com">
-                  Nyaqwertyuiop@outlook.com
-                </a>
-                <button class="copy-btn" data-copy="Nyaqwertyuiop@outlook.com" type="button">
-                  <span class="copy-text">COPY</span>
-                </button>
-                <p style="margin-top: 1em; color: var(--c-mute);">点击发送 / 或复制地址</p>
-              </div>
-            </div>
-
-            <!-- WeChat -->
-            <div class="connect-cell qr-cell">
-              <div class="qr-image">
-                <Image src={weixinQR} alt="微信公众号二维码" width={160} height={160} />
-              </div>
-              <div class="qr-label">
-                <strong>WECHAT</strong>
-                微信公众号<br>
-                扫码关注
-              </div>
-            </div>
-          </div>
-
-          <!-- 底部 -->
-          <div class="connect-footer">
-            <div class="footer-left">
-              SIGNAL ACTIVE<br>
-              WAITING FOR CONNECTION
-            </div>
-            <div class="footer-right" aria-hidden="true">///</div>
-          </div>
-        </main>
+            </article>
+          </main>
+          <footer>© 洛濔　·　<a href="/">返回首页</a>　|　<a href="/rss.xml">订阅 RSS</a></footer>
+        </div>
       </div>
     </MiniNav>
-
     <script>
       document.addEventListener('astro:page-load', () => {
-        document.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            const text = btn.dataset.copy;
-            const label = btn.querySelector('.copy-text');
-            if (!text || !label) return;
-            let copied = false;
-            try {
-              await navigator.clipboard.writeText(text);
-              copied = true;
-            } catch {
-              const field = document.createElement('textarea');
-              field.value = text;
-              field.style.position = 'fixed';
-              document.body.append(field);
-              field.select();
-              try {
-                copied = document.execCommand('copy');
-              } finally {
-                field.remove();
-                btn.focus();
-              }
-            }
-            label.textContent = copied ? 'COPIED' : 'FAILED';
-            btn.classList.toggle('copied', copied);
-            setTimeout(() => {
-              label.textContent = 'COPY';
-              btn.classList.remove('copied');
-            }, 2000);
-          });
-        });
+        const button = document.querySelector<HTMLButtonElement>('.weblog [data-copy]');
+        if (!button) return;
+        let timer: number;
+        button.onclick = async () => {
+          const address = button.dataset.copy!;
+          try {
+            await navigator.clipboard.writeText(address);
+            button.textContent = '已复制';
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(button.previousElementSibling!);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+            button.textContent = '请手动复制';
+          }
+          if (!button.isConnected) return;
+          clearTimeout(timer);
+          timer = window.setTimeout(() => button.textContent = '复制', 2000);
+        };
+        document.addEventListener('astro:before-swap', () => {
+          clearTimeout(timer);
+          button.onclick = null;
+        }, {once: true});
       });
     </script>
   </body>

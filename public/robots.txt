@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+# Only the contact page is intended for Baidu search.
+User-agent: Baiduspider
+Disallow: /
+Allow: /connect
+
+Sitemap: https://nyan.work/sitemap-index.xml
