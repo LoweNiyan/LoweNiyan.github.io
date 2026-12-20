@@ -34,8 +34,6 @@ class NyanTube extends HTMLElement {
     map.width = map.height = 256;
     const ctx = map.getContext('2d');
     const pixels = ctx.createImageData(map.width, map.height);
-    const controller = this.controller = new AbortController();
-    const { signal } = controller;
     const redraw = () => {
       const { width, height } = this.getBoundingClientRect();
       if (!width || !height) return;
@@ -57,22 +55,13 @@ class NyanTube extends HTMLElement {
       this.setAttribute('data-ready', '');
       alignControls(this);
     };
-    const resize = new ResizeObserver(redraw);
+    const resize = this.resize = new ResizeObserver(redraw);
     resize.observe(this);
     resize.observe(this.querySelector('nyan-run'));
-    this.addEventListener('transitionend', event => {
-      if (['right', 'transform'].includes(event.propertyName)) alignControls(this);
-    }, { signal });
-    const sidebar = new MutationObserver(() => alignControls(this));
-    sidebar.observe(this.querySelector('#nav-bar'), { attributes: true, attributeFilter: ['class'] });
-    signal.addEventListener('abort', () => {
-      resize.disconnect();
-      sidebar.disconnect();
-    });
   }
 
   disconnectedCallback() {
-    this.controller.abort();
+    this.resize.disconnect();
   }
 }
 

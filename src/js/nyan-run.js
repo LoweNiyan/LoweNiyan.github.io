@@ -183,9 +183,9 @@ class NyanRun extends HTMLElement {
     function change(state) {
       game.state = state;
       pause.disabled = state === 'ready' || state === 'over';
-      pause.textContent = state === 'paused' ? '继续' : '暂停';
+      pause.textContent = state === 'paused' ? 'RESUME [P]' : 'PAUSE [P]';
       prompt.hidden = state === 'running';
-      prompt.textContent = {paused:'暂停中 · 点击继续', over:'撞箱了！点击再跑一次'}[state] || '';
+      prompt.textContent = {paused:'PAUSED - TAP OR PRESS P', over:'GAME OVER'}[state] || '';
       cancelAnimationFrame(frame);
       previous = 0;
       if (state === 'running') frame = requestAnimationFrame(tick);
@@ -251,9 +251,12 @@ class NyanRun extends HTMLElement {
     pause.addEventListener('click', () => { togglePause(); screen.focus({preventScroll:true}); }, { signal });
     document.addEventListener('keydown', event => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('a,button:not(.screen),input')) return;
-      if (!['Space','ArrowUp','KeyP'].includes(event.code) || this.closest('[inert]')) return;
+      if (event.defaultPrevented || event.isComposing || this.closest('[inert]')) return;
+      const starting = game.state === 'ready' || game.state === 'over';
+      const playKey = event.key.length === 1 || ['Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(event.key);
+      if (starting ? !playKey : !['Space','ArrowUp','KeyP'].includes(event.code)) return;
       event.preventDefault();
-      if (!event.repeat) event.code === 'KeyP' ? togglePause() : jump();
+      if (!event.repeat) !starting && event.code === 'KeyP' ? togglePause() : jump();
     }, { signal });
     const autoPause = () => {
       if (game.state === 'running' && (document.hidden || this.closest('[inert]'))) change('paused');
