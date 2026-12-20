@@ -301,8 +301,8 @@ main {
 }
 
 .aside {
-    margin-left: 0.7em;
-    font-size: 0.8em;
+    /* margin-left: 0.7em;
+    font-size: 0.8em; */
     color: #aaa;
     white-space: nowrap;
 }
