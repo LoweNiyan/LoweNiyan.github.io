@@ -2,13 +2,14 @@
 import BaseHead from '../components/BaseHead.astro';
 import ConnectIntro from '../components/ConnectIntro.astro';
 import MiniNav from '../components/MiniNav.astro';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import weixinQR from '../assets/img/公众号二维码.jpg';
 import testImage from '../assets/img/test_image.jpg';
-import sky from '../assets/img/about-sky.png';
+import skySource from '../assets/img/about-sky.png';
 import avatar from '../assets/img/bili-avatar.jpg';
 import '../style/connect.css';
 
+const sky = await getImage({ src: skySource, format: 'webp' });
 const bilibili = 'https://space.bilibili.com/229582128';
 const github = 'https://github.com/LoweNiyan';
 const profileUrl = new URL(Astro.url.pathname, Astro.site).href;
@@ -30,6 +31,7 @@ const email = 'Nyaqwertyuiop@outlook.com';
 <!doctype html>
 <html lang="zh-CN">
   <head>
+    <link rel="preload" as="image" href={sky.src} fetchpriority="high" />
     <BaseHead
       title="洛濔（LoweNiyan）的联系方式"
       description="给洛濔（LoweNiyan）写信，或在哔哩哔哩、GitHub 和微信公众号找到我。"
@@ -38,7 +40,7 @@ const email = 'Nyaqwertyuiop@outlook.com';
     <script type="application/ld+json" set:html={JSON.stringify(profile)} />
   </head>
   <body>
-    <ConnectIntro />
+    <ConnectIntro sky={sky.src} />
     <MiniNav>
       <div class="weblog">
         <div class="album">

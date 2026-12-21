@@ -1,5 +1,6 @@
 ---
-import sky from '../assets/img/about-sky.png';
+interface Props { sky: string }
+const { sky } = Astro.props;
 
 // 只改变各段的长度。圆角半径、字距和笔画宽度都保持不变。
 function lettering(widths: number[]) {
@@ -41,7 +42,7 @@ const finish = [.968, .982, .992, .998, 1].map(frame);
 ---
 <contact-intro class="connect-intro" aria-hidden="true">
   <div class="scene">
-    <img class="sky" src={sky.src} alt="" />
+    <div class="sky" style={{ backgroundImage: `url("${sky}"), linear-gradient(155deg, #236cc5, #bde4ff)` }}></div>
     <div class="grid"></div>
     <div class="masthead">
       <b>NYAN.WORK</b><span>个人档案　 /　 CONTACT</span><i>{Array.from({ length: 5 }, (_, i) => <em style={`--i:${i}`}>×</em>)}</i>
@@ -125,7 +126,10 @@ const finish = [.968, .982, .992, .998, 1].map(frame);
   .sky {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    /* 底色和天空一起缩回头图，慢网或图片失败时也不会提前露出正文。 */
+    background-color: #8ec7ef;
+    background-size: cover;
+    background-position: center;
     transition: none;
     animation: dock .65s 1.43s var(--cut) both;
   }
