@@ -7,6 +7,7 @@ import FallbackImage from '../assets/img/test_image.jpg';
 import { SITE_TITLE } from '../consts';
 import { Font } from 'astro:assets';
 import { ClientRouter } from "astro:transitions";
+import LoadingBar from './LoadingBar.astro';
 
 interface Props {
 	title: string;
@@ -23,6 +24,7 @@ const { title, description, image = FallbackImage } = Astro.props;
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<LoadingBar />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="sitemap" href="/sitemap-index.xml" />
 <link

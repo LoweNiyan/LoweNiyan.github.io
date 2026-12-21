@@ -1,0 +1,83 @@
+<style is:inline>
+  html::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 3px;
+    z-index: 12000;
+    pointer-events: none;
+    background: #ff284f;
+    box-shadow: 0 1px 3px #0006;
+    transform-origin: left;
+    transform: scaleX(.08);
+    opacity: 0;
+  }
+
+  html[data-loading]::after {
+    opacity: 1;
+    transform: scaleX(.92);
+    transition: transform 8s cubic-bezier(0, .75, .15, 1);
+  }
+
+  html[data-loading="done"]::after {
+    transform: scaleX(1);
+    opacity: 0;
+    transition: transform 140ms ease-out, opacity 120ms 140ms;
+  }
+
+  html[data-reduce-motion]::after {
+    transform: none;
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html::after { transform: none !important; transition: none !important; }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    let timer;
+
+    function reset() {
+      clearTimeout(timer);
+      delete root.dataset.loading;
+    }
+
+    function start() {
+      reset();
+      timer = setTimeout(() => { root.dataset.loading = 'pending'; }, 120);
+    }
+
+    async function finish() {
+      clearTimeout(timer);
+      if (root.dataset.loading !== 'pending') return;
+      root.dataset.loading = 'done';
+      // 换页会重置 html 属性，先让进度条走满并淡出，再交给 Astro 截图。
+      const transitions = root.getAnimations({ subtree: true }).filter(
+        ({ effect }) => effect?.target === root && effect.pseudoElement === '::after'
+      );
+      await Promise.allSettled(transitions.map(animation => animation.finished));
+      if (root.dataset.loading === 'done') reset();
+    }
+
+    // 首屏等资源加载完成。站内跳转只跟踪当前导航的加载过程。
+    start();
+    window.addEventListener('load', finish, { once: true });
+    window.addEventListener('pagehide', reset);
+    document.addEventListener('astro:before-preparation', (event) => {
+      const load = event.loader;
+      event.loader = async () => {
+        window.removeEventListener('load', finish);
+        start();
+        event.signal.addEventListener('abort', reset, { once: true });
+        try {
+          await load();
+        } finally {
+          event.signal.removeEventListener('abort', reset);
+          if (!event.signal.aborted) await finish();
+        }
+      };
+    });
+  })();
+</script>
