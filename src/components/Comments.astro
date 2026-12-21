@@ -23,13 +23,13 @@ const { links = false } = Astro.props;
             strict="1"
             emitmetadata={links ? '0' : '1'}
             inputposition="top"
-            theme={links ? 'https://nyan.work/giscus_custom_theme.css' : 'fro'}
             lang="zh-CN"
         ></giscus-widget>
     </template>
 </section>
 
 <script>
+    import { commentTheme } from '../js/comment-theme';
     import { GiscusWidget } from 'giscus';
 
     // 等路由更新标题和地址后再创建组件，确保讨论和回链属于当前页面。
@@ -58,9 +58,8 @@ const { links = false } = Astro.props;
             retry.hidden = true;
             status.textContent = '正在加载评论…';
             const fragment = document.importNode(template.content, true);
-            if (document.documentElement.matches('html[data-article][data-theme="light"]')) {
-                fragment.querySelector('giscus-widget')!.setAttribute('theme', 'light');
-            }
+            const light = document.documentElement.matches('html[data-article][data-theme="light"]');
+            fragment.querySelector('giscus-widget')!.setAttribute('theme', commentTheme(light));
             thread.replaceChildren(fragment);
             observer.observe(placeholder);
         }

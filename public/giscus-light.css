@@ -1,0 +1,11 @@
+@import url("https://giscus.app/themes/light.css");
+@import url("./giscus-base.css");
+
+html {
+  color-scheme: only light;
+  --ink: #17181a;
+  --paper: #fff;
+  --quiet: #555961;
+  --panel: #f1f3f5;
+  --accent: #00647e;
+}

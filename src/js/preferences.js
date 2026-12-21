@@ -1,3 +1,4 @@
+import { commentTheme } from './comment-theme';
 import { PAGE_EFFECTS } from '../consts';
 
 const effects = Object.keys(PAGE_EFFECTS);
@@ -26,7 +27,7 @@ function apply() {
   const light = theme === 'light' || (theme === 'system' && systemLight.matches);
   root.dataset.theme = light ? 'light' : 'dark';
   const comments = document.querySelector('.blog-page giscus-widget');
-  if (comments) comments.setAttribute('theme', light ? 'light' : 'fro');
+  if (comments) comments.setAttribute('theme', commentTheme(light));
   root.toggleAttribute('data-reduce-motion', reducedMotion());
 
   const settings = document.querySelector('#nav-settings');
