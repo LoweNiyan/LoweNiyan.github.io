@@ -5,31 +5,34 @@ html {
 
 main {
   --color-fg-default: var(--ink);
-  --color-fg-muted: var(--quiet);
+  --color-fg-muted: var(--ink);
   --color-fg-subtle: var(--quiet);
   --color-canvas-default: var(--paper);
   --color-canvas-overlay: var(--paper);
   --color-canvas-inset: var(--paper);
-  --color-canvas-subtle: var(--panel);
+  --color-canvas-subtle: transparent;
   --color-border-default: var(--ink);
   --color-border-muted: var(--quiet);
-  --color-accent-fg: var(--accent);
-  --color-accent-emphasis: var(--accent);
+  --color-accent-fg: var(--ink);
+  --color-accent-emphasis: var(--ink);
+  --color-accent-muted: var(--ink);
+  --color-accent-subtle: transparent;
+  --color-social-reaction-bg-reacted-hover: var(--panel);
   --color-btn-bg: var(--paper);
   --color-btn-text: var(--ink);
   --color-btn-border: var(--ink);
   --color-btn-hover-bg: var(--panel);
-  --color-btn-hover-border: var(--accent);
+  --color-btn-hover-border: var(--ink);
   --color-btn-primary-bg: var(--ink);
   --color-btn-primary-text: var(--paper);
   --color-btn-primary-border: var(--ink);
-  --color-btn-primary-hover-bg: var(--accent);
-  --color-btn-primary-hover-border: var(--accent);
+  --color-btn-primary-hover-bg: var(--ink);
+  --color-btn-primary-hover-border: var(--ink);
   --color-btn-primary-disabled-bg: var(--paper);
   --color-btn-primary-disabled-text: var(--quiet);
   --color-btn-primary-disabled-border: var(--quiet);
   --color-segmented-control-bg: transparent;
-  --color-segmented-control-button-bg: var(--panel);
+  --color-segmented-control-button-bg: transparent;
   --color-segmented-control-button-selected-border: var(--ink);
   color: var(--ink);
   font-family: var(--font-family-default);
@@ -37,32 +40,19 @@ main {
 
 main :is(button, textarea, .markdown-body) { font-family: inherit; }
 main a { text-underline-offset: 3px; }
-main a:hover, main a:hover .link-primary { color: var(--accent); }
-main .gsc-comment, main .gsc-comment-box {
-  border-radius: 3px;
-  border-color: var(--ink);
-}
+main a:hover { text-decoration: underline; }
+main .gsc-comment-box-tabs { display: none; }
 main .gsc-comment-box {
   background: transparent;
   border: none;
 }
-main .gsc-comment-box-textarea {
+main .gsc-comment-box-main .gsc-comment-box-write textarea.gsc-comment-box-textarea {
+  border-bottom-style: solid;
   border-radius: 0;
-  caret-color: var(--accent);
 }
 main textarea::placeholder { color: var(--quiet); }
-main .gsc-comment-box-buttons .btn, main .gsc-right-header .btn {
-  border-radius: 2px;
-}
-main .gsc-comment-box-buttons .btn-primary:enabled {
-  box-shadow: 2px 2px var(--paper), 3px 3px var(--ink);
-}
-main .gsc-comment-box-buttons .btn-primary:active {
-  box-shadow: none;
-  transform: translate(2px, 2px);
-}
 main :is(button, a, textarea):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 @media (max-width: 600px) {
