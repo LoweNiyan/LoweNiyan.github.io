@@ -1,3 +1,8 @@
+@font-face {
+  font-family: "Nyan Controls";
+  src: url("./fonts/giscus.woff2") format("woff2");
+  font-display: swap;
+}
 html {
   --font-family-default: ui-serif, Georgia, Cambria, "Times New Roman", Times,
     "Songti SC", "Noto Serif CJK SC", SimSun, serif;
@@ -41,7 +46,35 @@ main {
 main :is(button, textarea, .markdown-body) { font-family: inherit; }
 main a { text-underline-offset: 3px; }
 main a:hover { text-decoration: underline; }
-main .gsc-comment-box-tabs { display: none; }
+/* 只在短操作标签上使用天成像素，登录提示及正文保留衬线体。 */
+main .gsc-right-header .btn,
+main .gsc-comment-box-tabs button:not(.gsc-toolbar-item),
+main .gsc-comment-box-buttons button.btn-primary {
+  font: 16px/20px "Nyan Controls", var(--font-family-default);
+}
+
+main .gsc-comment-box-tabs {
+  background: transparent;
+  border-bottom: 0;
+}
+main .gsc-comment-box-tabs button:not(.gsc-toolbar-item) {
+  background: transparent;
+  border: none;
+  padding: 5px 0;
+  margin-right: 16px;
+  color: var(--quiet);
+}
+main .gsc-comment-box-tabs button.color-text-primary {
+  color: var(--ink);
+  box-shadow: inset 0 -1px currentColor;
+}
+
+/* 访客也能看到作者高亮，避免把所有登录者自己的评论都标成作者。 */
+main .gsc-comment > .border:has(> .gsc-comment-header .gsc-comment-author-avatar[href="https://github.com/LoweNiyan" i]),
+main .gsc-comment-author:has(.gsc-comment-author-avatar[href="https://github.com/LoweNiyan" i]) .color-box-border-info {
+  border-color: var(--author);
+}
+main .gsc-comment-author:has(.gsc-comment-author-avatar[href="https://github.com/LoweNiyan" i]) .color-box-border-info { color: var(--author); }
 main .gsc-comment-box {
   background: transparent;
   border: none;

@@ -3,6 +3,7 @@
 
 html {
   color-scheme: only dark;
+  --author: #ff284f;
   --ink: #fff;
   --paper: #030404;
   --quiet: #bcbfc4;

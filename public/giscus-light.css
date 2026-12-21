@@ -3,8 +3,11 @@
 
 html {
   color-scheme: only light;
-  --ink: #17181a;
-  --paper: #fff;
-  --quiet: #555961;
-  --panel: #f1f3f5;
+  --author: #aa153c;
+  --ink: #242328;
+  --paper: #faf9f6;
+  --quiet: #65616a;
+  --panel: #efedeb;
 }
+
+html, body, main { background-color: var(--paper); }
