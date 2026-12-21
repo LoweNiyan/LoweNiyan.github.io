@@ -16,7 +16,7 @@
             <path fill-rule="evenodd" d="M2 1h14v2h2v10h-2v2H8v2H4v-2H2v-2H0V3h2zm0 2v10h4v2h1v-2h9V3z"/>
             <path d="M4 7h2v2H4zm4 0h2v2H8zm4 0h2v2h-2z"/>
         </svg>
-        评论
+        <span class="count">评论</span>
     </a>
 </reading-tools>
 
@@ -42,6 +42,20 @@
 
             const controller = new AbortController();
             const { signal } = controller;
+            const count = comments.querySelector('.count')!;
+            document.getElementById('comments')?.addEventListener('commentcount', event => {
+                const total = (event as CustomEvent<number>).detail;
+                const text = total ? String(total) : '评论';
+                if (count.textContent === text) return;
+                count.textContent = text;
+                comments.setAttribute('aria-label', total ? `跳转到评论区，共 ${total} 条评论和回复` : '跳转到评论区');
+                if (!reducedMotion()) {
+                    count.animate([
+                        { opacity: 0, filter: 'blur(5px)' },
+                        { opacity: 1, filter: 'none' },
+                    ], { duration: 220, easing: 'ease-out' });
+                }
+            }, { signal });
             button.addEventListener('click', () => {
                 const options = { top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' } as const;
                 page.scrollTo(options);

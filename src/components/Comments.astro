@@ -21,6 +21,7 @@ const { links = false } = Astro.props;
             mapping={links ? 'specific' : 'title'}
             term={links ? '交换友情链接' : undefined}
             strict="1"
+            emitmetadata={links ? '0' : '1'}
             inputposition="top"
             theme={links ? 'https://nyan.work/giscus_custom_theme.css' : 'fro'}
             lang="zh-CN"
@@ -68,6 +69,15 @@ const { links = false } = Astro.props;
             if (event.origin !== 'https://giscus.app') return;
             const widget = thread.querySelector('giscus-widget');
             if (!(widget instanceof GiscusWidget) || event.source !== widget.iframeRef?.contentWindow) return;
+            const discussion = event.data?.giscus?.discussion;
+            if (discussion) {
+                const { totalCommentCount, totalReplyCount } = discussion;
+                if ([totalCommentCount, totalReplyCount].every(n => Number.isSafeInteger(n) && n >= 0)) {
+                    section?.dispatchEvent(new CustomEvent('commentcount', {
+                        detail: totalCommentCount + totalReplyCount,
+                    }));
+                }
+            }
             // 网络错误页也会触发 iframe 的 load，等评论组件主动上报高度。
             if (event.data?.giscus?.resizeHeight > 0) {
                 observer.disconnect();
