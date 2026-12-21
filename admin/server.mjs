@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { build as bundle } from 'esbuild';
-import { library, save, picture, upload, check, safe, hash } from './content.mjs';
-import { status, diff, change, build } from './git.mjs';
+import { library, save, picture, upload, check, safe, hash, localDraft } from './content.mjs';
+import { status, diff, change, build, syncPost } from './git.mjs';
 
 const host = '127.0.0.1:' + Number(process.env.ADMIN_PORT || 3000);
 const url = 'http://' + host;
@@ -114,6 +114,9 @@ const api = {
   },
   diff,
   upload,
+  syncPost,
+  localDraft: (d) => localDraft(d),
+  removeLocal: (d) => localDraft(d, true),
   save: (d) => save(d),
   remove: (d) => save(d, true),
   build: async () => ({ message: '构建通过', log: await build() }),

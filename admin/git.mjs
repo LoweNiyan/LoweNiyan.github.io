@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import fs from 'node:fs';
-import { check, hash } from './content.mjs';
+import { check, hash, localDraft, save } from './content.mjs';
+import { marked } from 'marked';
 
 const run = promisify(execFile);
 const options = {
@@ -155,4 +156,46 @@ export async function change(action, d) {
     await git('push', 'origin', current.head + ':refs/heads/main');
   }
   return { message: action === 'commit' ? '已提交到本地' : '已推送至 origin/main' };
+}
+
+// Include the cover and local Markdown images, never the rest of the worktree.
+function postImages(post) {
+  const names = new Set([post.image]);
+  marked.walkTokens(marked.lexer(post.body), (token) => {
+    if (token.type !== 'image') return;
+    const match = token.href.match(/^(?:\.\.\/)+assets\/img\/([^/?#]+)$/);
+    if (match) names.add(decodeURIComponent(match[1]));
+  });
+  return [...names].filter(Boolean).map((name) => 'src/assets/img/' + name);
+}
+
+export async function syncPost({ post, head, draft }) {
+  check(post.kind === 'post' && typeof draft === 'boolean');
+  const before = await status({ refresh: true });
+  check(!before.warning, before.warning);
+  canPush(before);
+  check(head === before.head, '本地提交已变化，请刷新后重试');
+  const assets = postImages(post);
+  const item = save({ ...post, draft });
+  try {
+    const state = await status();
+    const files = new Set(['src/content/blog/' + item.id, ...assets]);
+    if (post.id) files.add('src/content/blog/' + post.id);
+    const paths = state.files.filter((f) => files.has(f.path)).map((f) => f.path);
+    const message = (draft ? '保存文章草稿' : '发布文章') + '：' + (item.title.trim() || item.id);
+    if (paths.length) await change('publish', { head, branch: before.branch, paths, message });
+    else if (state.ahead) await change('push', { head, branch: before.branch });
+    else check((await git('ls-files', '--', 'src/content/blog/' + item.id)).trim(), '文章文件被 Git 忽略');
+  } catch (e) {
+    // A rejected push may already have created a commit. Keep the new revision for retries.
+    return { item, failed: (e.stderr || e.stdout || e.message).slice(-1800) };
+  }
+  if (post.localId) {
+    try {
+      localDraft(post, true);
+    } catch {
+      return { item, retained: true };
+    }
+  }
+  return { item };
 }

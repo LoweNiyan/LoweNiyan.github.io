@@ -96,6 +96,7 @@ let page = 'home',
   filter = 'all',
   query = '',
   items = [],
+  local = [],
   images = [],
   git,
   editor,
@@ -145,6 +146,7 @@ async function go(where) {
   }
   const data = await api('library');
   items = data.items;
+  local = data.local;
   images = data.images;
   git = await api('status', { history: where === 'git' });
   editor?.destroy();
@@ -159,7 +161,17 @@ async function go(where) {
   decorate();
   window.scrollTo(0, 0);
 }
-const names = { all: '全部', post: '文章', note: '动态', draft: '草稿' };
+const names = {
+  all: '全部',
+  post: '文章',
+  note: '动态',
+  cloud: '云草稿',
+  local: '本地暂存',
+  draft: '自动备份',
+};
+function matches(d, type) {
+  return type === 'all' || (type === 'cloud' ? d.draft : d.kind === type && !d.draft);
+}
 function home() {
   main.innerHTML = `<section class="hero"><h1>内容管理<span>_</span></h1>
  <div class="bar">${folder('project', '项目目录')}${btn('post', '写文章', 'PenLine', 'primary') + btn('note', '发动态', 'Plus', 'outline')}</div></section>
@@ -172,7 +184,9 @@ function home() {
          ' <small>' +
          (k === 'draft'
            ? Object.keys(drafts).length
-           : items.filter((t) => k === 'all' || t.kind === k).length) +
+           : k === 'local'
+             ? local.length
+             : items.filter((t) => matches(t, k)).length) +
          '</small>',
        '',
        k === filter ? 'active' : '',
@@ -189,21 +203,22 @@ function home() {
 }
 function rows() {
   const draft = filter === 'draft';
+  const disk = filter === 'local';
   $('#list').innerHTML =
-    (draft ? Object.values(drafts) : items)
+    (draft ? Object.values(drafts) : disk ? local : items)
       .map((d, i) => {
         if (
-          (!draft && filter !== 'all' && filter !== d.kind) ||
+          (!draft && !disk && !matches(d, filter)) ||
           ![d.title, d.body, d.tags, d.summary].join(' ').toLowerCase().includes(query.toLowerCase())
         )
           return '';
         const row = btn(
-          (draft ? 'draft:' : 'edit:') + i,
-          `<time>${esc(d.date)}<br><span>${esc(d.time)}</span></time><span class="type">${icon(d.kind === 'post' ? 'FileText' : 'MessageSquare')}${names[d.kind]}</span><div class="copy"><strong>${esc(d.title || d.body.slice(0, 150) || '未命名')}</strong><p>${esc(d.summary || d.tags || (draft ? '本地草稿' : ''))}</p></div>${image(d.image)}${icon('ChevronRight')}`,
+          (draft ? 'draft:' : disk ? 'local:' : 'edit:') + i,
+          `<time>${esc(d.date)}<br><span>${esc(d.time)}</span></time><span class="type">${icon(d.kind === 'post' ? 'FileText' : 'MessageSquare')}${draft ? '自动备份' : disk ? '本地暂存' : d.draft ? '云草稿' : names[d.kind]}</span><div class="copy"><strong>${esc(d.title || d.body.slice(0, 150) || '未命名')}</strong><p>${esc(d.summary || d.tags || (draft ? '本地草稿' : ''))}</p></div>${image(d.image)}${icon('ChevronRight')}`,
           '',
           'row',
         );
-        return draft ? row : `<div class="entry">${row}${folder('item:' + i)}</div>`;
+        return draft || disk ? row : `<div class="entry">${row}${folder('item:' + i)}</div>`;
       })
       .join('') || '<p class="empty">这里还没有内容</p>';
   decorate();
@@ -276,12 +291,12 @@ async function upload(file, mode) {
   }
 }
 function field(key, label, type = 'text', placeholder = '') {
-  return `<label>${label}<input name="${key}" type="${type}" placeholder="${placeholder}" value="${esc(editing[key])}" ${key === 'slug' && editing.id ? 'disabled' : ''}></label>`;
+  return `<label>${label}<input name="${key}" type="${type}" placeholder="${placeholder}" value="${esc(editing[key])}" ${key === 'slug' && editing.id && (!editing.draft || editing.id.includes('/')) ? 'disabled' : ''}></label>`;
 }
 function edit(d, key) {
   const now = new Date();
   const date = new Date(+now - now.getTimezoneOffset() * 60000).toISOString();
-  draftKey = key || (d.id != null ? d.kind + ':' + d.id : crypto.randomUUID());
+  draftKey = key || d.localId || (d.id != null ? d.kind + ':' + d.id : crypto.randomUUID());
   if (!key && drafts[draftKey] && drafts[draftKey].rev !== d.rev) {
     draftKey = crypto.randomUUID();
   }
@@ -296,12 +311,20 @@ function edit(d, key) {
     author: '洛濔',
     slug: d.id?.replace(/\.mdx?$/, '') || '',
     body: '',
+    title: '',
+    summary: '',
     ...d,
   };
   page = 'edit';
   nav();
   const post = d.kind === 'post';
-  main.innerHTML = `<div class="bar top">${btn('home', '返回', 'ArrowLeft')}<h2>${d.id != null ? '编辑' : '新建'}${names[d.kind]}</h2><small id="saved" class="push">${drafts[draftKey] ? '本地草稿' : ''}</small>${btn('save', '保存', 'Save', 'primary')}</div>
+  const controls = post
+    ? btn('discard', '放弃编辑', 'ArrowLeft') +
+      btn('localSave', '暂存至本地', 'Save', 'outline') +
+      btn('cloudSave', '保存至云草稿', 'CloudUpload', 'outline') +
+      btn('postSave', '保存并发布', 'ArrowUpRight', 'primary')
+    : btn('home', '返回', 'ArrowLeft') + btn('save', '保存', 'Save', 'primary');
+  main.innerHTML = `<div class="bar top"><h2>${d.id != null ? '编辑' : '新建'}${names[d.kind]}</h2><small id="saved" class="push">${drafts[draftKey] ? '自动备份' : d.localId ? '本地暂存' : d.draft ? '云草稿' : ''}</small><div class="bar controls">${controls}</div></div>
  <section class="workspace"><div class="paper">
  ${post ? '<input name="title" id="title" placeholder="文章标题" value="' + esc(d.title) + '">' : ''}
  <div class="toolbar bar">${
@@ -326,9 +349,9 @@ function edit(d, key) {
  ${post ? field('slug', '网址名', 'text', 'my-first-post') + '<label>摘要<textarea rows="3" name="summary">' + esc(d.summary) + '</textarea></label>' + field('tags', '标签', 'text', '用逗号分隔') + field('author', '作者') : ''}
  <div class="dates">${field('date', '日期', 'date') + field('time', '时间', 'time')}</div>
  <label>${post ? '封面' : '配图'}</label><div id="cover"></div>
- <p>保存到工作区后，在 Git 中提交和推送。</p>
- ${d.id != null ? btn('remove', '删除' + names[d.kind], 'Trash2', 'danger') : ''}
- ${btn('discard', '丢弃草稿', '', 'muted')}</aside></section>`;
+ <p>${post ? '本地暂存仅保留在这台电脑。云草稿会推送至公开仓库，网站不展示正文。' : '保存到工作区后，在 Git 中提交和推送。'}</p>
+ ${d.localId ? btn('removeLocal', '删除本地暂存', 'Trash2', 'danger') : d.id != null ? btn('remove', '删除' + names[d.kind], 'Trash2', 'danger') : ''}
+ ${post ? '' : btn('discard', '丢弃草稿', '', 'muted')}</aside></section>`;
   editor = new EditorView({
     parent: $('#md'),
     doc: editing.body,
@@ -379,7 +402,7 @@ function stash() {
   drafts[draftKey] = { ...read() };
   try {
     localStorage.setItem('nyan.admin.drafts', JSON.stringify(drafts));
-    $('#saved').textContent = '草稿已自动保存';
+    $('#saved').textContent = '浏览器已自动备份';
     dirty = false;
   } catch {
     $('#saved').textContent = '草稿存储已满，请手动保存';
@@ -391,7 +414,8 @@ function drop() {
   dirty = false;
 }
 function preview() {
-  $('#count').textContent = editor.state.doc.length + ' 字符 · Ctrl + S 保存';
+  $('#count').textContent =
+    editor.state.doc.length + ' 字符 · Ctrl + S ' + (editing.kind === 'post' ? '暂存至本地' : '保存');
   const a = $('article');
   if (a.hidden) return;
   a.innerHTML = DOMPurify.sanitize(marked.parse(editor.state.doc.toString()), {
@@ -523,6 +547,51 @@ function repository() {
   renderHistory();
   if (git.upstream.startsWith('origin/')) refreshRemote();
 }
+async function savePost(op) {
+  const post = { ...read() };
+  const draft = op === 'cloudSave';
+  main.inert = true;
+  try {
+    if (op === 'localSave') {
+      const saved = await api('localDraft', post);
+      drop();
+      Object.assign(editing, saved);
+      draftKey = saved.localId;
+      $('#saved').textContent = '已暂存至本地';
+      notify('已暂存至本地，可从「本地暂存」继续编辑');
+      return;
+    }
+    if (!draft && (!post.slug || !post.title.trim() || !post.summary.trim() || !post.body.trim())) {
+      throw Error('发布前请填写标题、网址名、摘要和正文。');
+    }
+    const state = await api('status');
+    const lines = [draft ? '保存至公开仓库的云草稿并退出编辑？' : '保存并发布到 nyan.work，退出编辑？'];
+    if (draft && post.id && !post.draft) lines.push('此文章将从网站下线。');
+    lines.push('将提交文章和引用的本地图片，推送到 origin/main。仓库中的源码和图片公开可见。');
+    if (state.ahead) lines.push('同时推送之前的 ' + state.ahead + ' 个本地提交。');
+    if (!confirm(lines.join('\n'))) return;
+    $('#saved').textContent = '正在检查、构建并推送…';
+    const result = await api('syncPost', { post, draft, head: state.head });
+    if (result.failed) {
+      Object.assign(editing, { id: result.item.id, rev: result.item.rev, draft });
+      const slug = $('[name=slug]');
+      slug.value = result.item.id.replace(/\.mdx?$/, '');
+      slug.disabled = !draft;
+      stash();
+      throw Error('文件已写入工作区，尚未确认推送成功。可重试或到 Git 页检查。\n' + result.failed);
+    }
+    drop();
+    filter = draft ? 'cloud' : 'post';
+    query = '';
+    await go('home');
+    notify((draft ? '云草稿已推送' : '已推送，等待网站部署') + (result.retained ? '，本地暂存已保留' : ''));
+  } catch (e) {
+    if ($('#saved')) $('#saved').textContent = '操作未完成';
+    throw e;
+  } finally {
+    main.inert = false;
+  }
+}
 async function action(act) {
   const [op, k, index] = act.split(':');
   if (op === 'remote') return refreshRemote();
@@ -534,7 +603,10 @@ async function action(act) {
     const file = k === 'git' ? git.files[index].path : images[index];
     return api('reveal', { kind: k, file });
   }
-  if (['home', 'git', 'assets'].includes(op)) return go(op);
+  if (['home', 'git', 'assets'].includes(op)) {
+    if (page === 'edit' && !confirm('确定退出编辑？浏览器会保留已有的自动备份。')) return;
+    return go(op);
+  }
   if (op === 'refresh') {
     if (page === 'edit') return notify('编辑中，返回列表后刷新');
     return go(page);
@@ -546,6 +618,7 @@ async function action(act) {
     decorate();
   }
   if (op === 'edit') edit(items[k]);
+  if (op === 'local') edit(local[k]);
   if (op === 'draft') {
     const d = Object.values(drafts)[k];
     if (d.id != null && !items.some((t) => t.kind === d.kind && t.id === d.id && t.rev === d.rev)) {
@@ -591,8 +664,18 @@ async function action(act) {
       }[k],
     );
   }
-  if (['save', 'remove', 'discard'].includes(op)) {
-    if (op !== 'save' && !confirm(op === 'discard' ? '丢弃未保存的编辑？' : '确定从工作区删除这条内容？'))
+  if (op === 'localSave' || op === 'cloudSave' || op === 'postSave') return savePost(op);
+  if (['save', 'remove', 'discard', 'removeLocal'].includes(op)) {
+    if (
+      op !== 'save' &&
+      !confirm(
+        op === 'discard'
+          ? '确定放弃本次编辑并退出？本次自动备份将被清除，已保存的文件会保留。'
+          : op === 'removeLocal'
+            ? '删除这份本地暂存并退出？'
+            : '确定从工作区删除这条内容并退出？',
+      )
+    )
       return;
     if (op !== 'discard') {
       main.inert = true;
@@ -606,7 +689,7 @@ async function action(act) {
     filter = 'all';
     query = '';
     await go('home');
-    notify(op === 'save' ? '已保存到工作区，尚未提交' : op === 'remove' ? '已从工作区删除' : '已丢弃草稿');
+    notify(op === 'save' ? '已保存到工作区，尚未提交' : op === 'discard' ? '已放弃编辑' : '已删除');
   }
   if (op === 'diff') {
     const file = git.files[k].path;
@@ -681,11 +764,11 @@ document.onclick = (e) => {
 document.onkeydown = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && page === 'edit') {
     e.preventDefault();
-    if (!dialog.open) run('save');
+    if (!dialog.open) run(editing.kind === 'post' ? 'localSave' : 'save');
   }
 };
 window.onbeforeunload = (e) => {
-  if (dirty) {
+  if (page === 'edit') {
     e.preventDefault();
     e.returnValue = true;
   }

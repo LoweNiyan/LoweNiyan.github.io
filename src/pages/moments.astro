@@ -2,7 +2,7 @@
 import BaseHead from '../components/BaseHead.astro';
 import MiniNav from '../components/MiniNav.astro';
 import { SITE_TITLE } from '../consts';
-import { getCollection } from 'astro:content';
+import { publishedPosts } from '../utils/posts';
 import { notes } from '../content/notes';
 import { resolveImage, resolveImageMeta } from '../utils/images';
 import NoteCard from '../components/NoteCard.astro';
@@ -10,7 +10,7 @@ import ArticleCard from '../components/ArticleCard.astro';
 import MomentModal from '../components/MomentModal.astro';
 import '../style/moments.css';
 
-const posts = await getCollection('blog');
+const posts = await publishedPosts();
 
 // ── 处理笔记数据 ──
 const notesData = notes.map((note, i) => ({

@@ -51,6 +51,7 @@ function article(id) {
     item: {
       id,
       kind: 'post',
+      draft: doc.get('draft') === true,
       title,
       summary,
       date: pubDate,
@@ -98,8 +99,39 @@ export function library() {
   const items = [...files.map((f) => article(f.replaceAll('\\', '/')).item), ...parseNotes().items];
   return {
     items: items.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)),
+    local: localDrafts(),
     images: fs.readdirSync(safe(images)).filter((f) => /\.(png|jpe?g|gif|webp)$/.test(f)),
   };
+}
+const localDir = '.nyan-drafts';
+const draftName = /^[0-9a-f-]{36}\.json$/;
+function localDrafts() {
+  if (!fs.existsSync(localDir)) return [];
+  return fs
+    .readdirSync(safe(localDir))
+    .filter((name) => draftName.test(name))
+    .map((name) => {
+      const raw = read(localDir + '/' + name);
+      return { ...JSON.parse(raw), localId: name, localRev: hash(raw) };
+    })
+    .sort((a, b) => b.savedAt - a.savedAt);
+}
+export function localDraft(d, remove = false) {
+  check(d.kind === 'post');
+  if (!fs.existsSync(localDir)) fs.mkdirSync(localDir);
+  const name = d.localId ?? randomUUID() + '.json';
+  check(typeof name === 'string' && draftName.test(name));
+  const file = safe(localDir) + '/' + name;
+  if (d.localId) check(hash(read(file)) === d.localRev, '本地草稿已改变，请刷新后核对');
+  if (remove) {
+    check(d.localId);
+    fs.unlinkSync(file);
+    return {};
+  }
+  const raw = JSON.stringify({ ...d, localRev: undefined, savedAt: Date.now() }, null, 2);
+  if (d.localId) replace(file, raw);
+  else fs.writeFileSync(file, raw, { flag: 'wx' });
+  return { localId: name, localRev: hash(raw) };
 }
 export function save(d, remove = false) {
   check(d.kind === 'post' || d.kind === 'note');
@@ -111,7 +143,7 @@ export function save(d, remove = false) {
         /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time || '00:00'),
       '日期或时间无效',
     );
-    check(d.body.trim(), '请填写正文');
+    if (d.kind !== 'post' || !d.draft) check(d.body.trim(), '请填写正文');
     if (d.image) picture(d.image);
   }
   const stale = '文件已被修改，请保留草稿并刷新后核对';
@@ -134,34 +166,39 @@ export function save(d, remove = false) {
     replace(notes, next);
     return { id: d.id ?? '0' };
   }
-  if (!d.id)
+  if (d.draft && !d.id && !d.slug) d.slug = 'draft-' + randomUUID().slice(0, 12);
+  const rename = d.id && d.slug && d.slug !== d.id.replace(/\.mdx?$/, '');
+  if (!d.id || rename)
     check(
       /^[a-z0-9][a-z0-9_-]{0,99}$/.test(d.slug) && !/^(con|prn|aux|nul|com\d|lpt\d)$/.test(d.slug),
       '网址名请使用小写字母、数字、短横线或下划线',
     );
-  const id = d.id || d.slug + '.md';
+  const id = rename ? d.slug + path.extname(d.id) : d.id || d.slug + '.md';
   const file = blog + id;
   let doc = parseDocument('{}');
   doc.contents.flow = false;
   if (d.id) {
-    const current = article(id);
+    const current = article(d.id);
     check(current.item.rev === d.rev, stale);
     if (remove) {
-      fs.unlinkSync(file);
+      fs.unlinkSync(blog + d.id);
       return {};
     }
+    check(!rename || (current.item.draft && !d.id.includes('/')), '已发布文章的网址名不能修改');
     doc = current.doc;
-  } else {
+  }
+  if (!d.id || rename) {
     safe(blog);
     check(
       !fs.readdirSync(blog).some((f) => f.toLowerCase().replace(/\.mdx?$/, '') === d.slug),
       '该网址已存在',
     );
   }
-  check(d.title.trim() && d.summary.trim(), '请填写标题和摘要');
+  check(d.draft || (d.title?.trim() && d.summary?.trim()), '请填写标题和摘要');
+  doc.set('draft', d.draft === true);
+  doc.set('title', d.title || '');
+  doc.set('summary', d.summary || '');
   const props = {
-    title: d.title,
-    summary: d.summary,
     pubDate: d.date,
     time: d.time,
     author: d.author,
@@ -176,9 +213,10 @@ export function save(d, remove = false) {
     else doc.delete(key);
   }
   const raw = '---\n' + doc.toString({ lineWidth: 0 }) + '---\n' + d.body;
-  if (d.id) replace(file, raw);
+  if (d.id && !rename) replace(file, raw);
   else fs.writeFileSync(file, raw, { flag: 'wx' });
-  return { id };
+  if (rename) fs.unlinkSync(blog + d.id);
+  return article(id).item;
 }
 export function upload({ name, data }) {
   safe(images);
