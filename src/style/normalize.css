@@ -109,8 +109,8 @@ body {
 
 :focus-visible { outline: 2px solid #ff284f; outline-offset: 3px; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+html[data-reduce-motion] {
+  &, *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     animation-delay: 0s !important;

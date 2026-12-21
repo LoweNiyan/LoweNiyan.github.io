@@ -1,3 +1,4 @@
+import { reducedMotion } from './preferences.js';
 import fragment from './signal.frag?raw';
 
 const vertex = `#version 300 es
@@ -59,7 +60,6 @@ class SignalScreen extends HTMLElement {
     const image = this.querySelector('img');
     const canvas = this.querySelector('canvas');
     const labels = this.parentElement.querySelectorAll('.nf-title, .nf-home');
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     try {
       await Promise.all([image.decode(), document.fonts.ready]);
     } catch {
@@ -91,14 +91,14 @@ class SignalScreen extends HTMLElement {
     const update = () => {
       cancelAnimationFrame(request);
       this.removeAttribute('data-ready');
-      if (motion.matches || document.hidden) return;
+      if (reducedMotion() || document.hidden) return;
       dirty = true;
       request = requestAnimationFrame(draw);
     };
     const resize = new ResizeObserver(() => { dirty = true; });
     resize.observe(this);
     labels.forEach(label => resize.observe(label));
-    motion.addEventListener('change', update, { signal });
+    document.addEventListener('motionchange', update, { signal });
     document.addEventListener('visibilitychange', update, { signal });
     canvas.addEventListener('webglcontextlost', () => controller.abort(), { signal });
     signal.addEventListener('abort', () => {

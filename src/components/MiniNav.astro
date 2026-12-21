@@ -1,4 +1,6 @@
 ---
+import '../style/nav-light.css';
+import NavSettings from './NavSettings.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 interface Props {
@@ -86,6 +88,7 @@ const navItems = [
           ))}
         </ul>
       </div>
+      <NavSettings />
       <footer class="nav-sidebar-footer">
         <span>© {new Date().getFullYear()} <span class="nav-sidebar-author">洛濔</span></span>
         <span class="nav-sidebar-domain" translate="no" title={Astro.props.siteName ?? SITE_DESCRIPTION}>{Astro.props.siteName ?? SITE_TITLE}</span>
@@ -99,6 +102,11 @@ const navItems = [
 </div>
 
 <style>
+  #nav-drawer, .page-content {
+    --drawer-motion: 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+    --drawer-corners: 0 48px 48px 0;
+  }
+
   /* 导航和侧栏优先使用天成像素。 */
   .mini-nav-bar,
   .mini-nav-sidebar {
@@ -127,7 +135,7 @@ const navItems = [
     pointer-events: auto;
     user-select: none;
     isolation: isolate;
-    transition: transform 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+    transition: transform var(--drawer-motion);
   }
 
   .mini-nav-bar.shifted {
@@ -186,6 +194,15 @@ const navItems = [
   }
 
   /* ── 侧边栏 ── */
+  #nav-drawer {
+    position: relative;
+    z-index: 2;
+    --sidebar-bg: #111;
+    --page-shadow: 10px 0 32px 4px #000c;
+  }
+
+  :global(html:has(#nav-sidebar.open)) { overflow: hidden; }
+
   .mini-nav-sidebar {
     position: fixed;
     top: 0;
@@ -194,8 +211,8 @@ const navItems = [
     height: 100vh;
     height: 100dvh;
     z-index:1;
-    background: #000 !important;
-    transition: right 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+    background: var(--sidebar-bg);
+    transition: right var(--drawer-motion);
     pointer-events: none;
   }
 
@@ -204,10 +221,24 @@ const navItems = [
     pointer-events: auto;
   }
 
+  /* 圆角和投影贴着视口，长文章滚动到任意位置也能看到上下两角。 */
+  .mini-nav-sidebar::before {
+    content: "";
+    position: absolute;
+    inset: 0 100% 0 auto;
+    width: 100vw;
+    border-radius: 0;
+    box-shadow: var(--page-shadow), 0 0 0 48px var(--sidebar-bg);
+    pointer-events: none;
+    transition: border-radius var(--drawer-motion);
+  }
+
+  .mini-nav-sidebar.open::before { border-radius: var(--drawer-corners); }
+
   .nav-sidebar-panel {
+    position: relative;
     overflow-y: auto;
     height: 100%;
-    background: inherit;
     display: flex;
     flex-direction: column;
     padding: 0;
@@ -270,7 +301,7 @@ const navItems = [
   }
 
   .nav-sidebar-footer {
-    margin: auto 28px 0;
+    margin: 0 28px;
     padding: 16px 0 max(24px, env(safe-area-inset-bottom));
     border-top: 1px solid #282828;
     display: flex;
@@ -303,12 +334,9 @@ const navItems = [
     z-index: 1;
     overflow: hidden;
     background-color: #000 !important;
-    transition: 
-      transform 0.35s cubic-bezier(0.65, 0, 0.35, 1),
-      border-radius 0.35s linear;
+    transition: transform var(--drawer-motion), border-radius var(--drawer-motion);
     min-height: 100vh;
     min-height: 100dvh;
-    box-shadow: 10px 0px 50px 5px #000a;
   }
 
   .page-content::after {
@@ -324,8 +352,7 @@ const navItems = [
 
   .page-content.shifted {
     transform: translateX(-280px);
-    border-top-right-radius: 48px;
-    border-bottom-right-radius: 48px;
+    border-radius: var(--drawer-corners);
   }
 
   .page-content.shifted::after {
@@ -342,13 +369,8 @@ const navItems = [
     }
 
     .mini-nav-sidebar {
-      width: 100vw;
-      right: -100vw;
-    }
-
-    .nav-sidebar-panel {
       width: 80vw;
-      margin-left: auto;
+      right: -80vw;
     }
 
     .page-content.shifted {
@@ -367,10 +389,6 @@ const navItems = [
 
 <script>
   document.addEventListener('astro:page-load', () => {
-    // 兜底：确保根元素/body 始终为黑色，避免侧边栏打开时露出白底
-    document.documentElement.style.backgroundColor = '#000';
-    document.body.style.backgroundColor = '#000';
-
     const drawer = document.getElementById('nav-drawer');
     const toggle = document.getElementById('nav-toggle');
     const sidebar = document.getElementById('nav-sidebar');
@@ -386,7 +404,9 @@ const navItems = [
     let previousOverflow = '';
 
     const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
-    const menuLinks = () => Array.from(panel.querySelectorAll<HTMLAnchorElement>('a[href]'));
+    const menuControls = () => Array.from(panel.querySelectorAll<HTMLElement>(
+      'a[href], select:enabled, input[type=radio]:checked, input[type=checkbox]:enabled'
+    ));
 
     function open() {
       previousOverflow = document.body.style.overflow;
@@ -403,7 +423,7 @@ const navItems = [
 
       content.inert = true;
       breadcrumb.inert = true;
-      (menuLinks()[0] ?? toggle).focus({ preventScroll: true });
+      (menuControls()[0] ?? toggle).focus({ preventScroll: true });
     }
 
     function closeNav(restoreFocus = true) {
@@ -440,7 +460,7 @@ const navItems = [
         e.preventDefault();
         closeNav();
       } else if (e.key === 'Tab') {
-        const stops = [toggle, ...menuLinks()];
+        const stops = [toggle, ...menuControls()];
         const current = stops.findIndex((element) => element === document.activeElement);
         if (current === -1 || (e.shiftKey ? current === 0 : current === stops.length - 1)) {
           e.preventDefault();

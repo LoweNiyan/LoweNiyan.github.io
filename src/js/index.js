@@ -1,3 +1,4 @@
+import { reducedMotion } from './preferences.js';
 // Astro keeps this module alive across client-side navigations until a full reload.
 const played = new Set();
 const introSpeed = 1.5;
@@ -85,7 +86,6 @@ document.addEventListener('astro:page-load', () => {
   const lines = [...track.querySelectorAll('.info-line')];
   const links = [...panel.querySelectorAll('.more_menu a')];
   const hello = document.querySelector('.hello');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = matchMedia('(hover: hover) and (pointer: fine)');
   const controller = new AbortController();
   const { signal } = controller;
@@ -100,7 +100,7 @@ document.addEventListener('astro:page-load', () => {
     const line = lines[current];
     const topic = line.querySelector('.intro-text .topic');
     const preview = line.querySelector('.committed .topic');
-    if (!topic || panel.inert || document.hidden || motion.matches) return;
+    if (!topic || panel.inert || document.hidden || reducedMotion()) return;
     if (line.classList.contains('typing') && !preview) return;
     topicTimer = setInterval(() => {
       topicIndex = (topicIndex + 1) % topics.length;
@@ -131,7 +131,7 @@ document.addEventListener('astro:page-load', () => {
     track.style.setProperty('--active', line.dataset.slot);
     line.setAttribute('aria-hidden', 'false');
     line.inert = false;
-    if (played.has(index) || motion.matches) return finishLine();
+    if (played.has(index) || reducedMotion()) return finishLine();
 
     // Keep each unfinished composition at its current keystroke.
     if (!pending.has(index)) pending.set(index, lineSteps(line));
@@ -240,16 +240,16 @@ document.addEventListener('astro:page-load', () => {
     });
   }
   function updateMotion() {
-    if (motion.matches && !panel.inert) finishLine();
+    if (reducedMotion() && !panel.inert) finishLine();
     cancelAnimationFrame(frame);
     frame = null;
     window.removeEventListener('mousemove', move);
     hello.removeAttribute('style');
-    if (!motion.matches && desktop.matches) window.addEventListener('mousemove', move, { signal });
+    if (!reducedMotion() && desktop.matches) window.addEventListener('mousemove', move, { signal });
   }
   desktop.addEventListener('change', updateMotion, { signal });
-  motion.addEventListener('change', updateMotion, { signal });
-  motion.addEventListener('change', updateTopics, { signal });
+  document.addEventListener('motionchange', updateMotion, { signal });
+  document.addEventListener('motionchange', updateTopics, { signal });
   document.addEventListener('visibilitychange', updateTopics, { signal });
   updateMotion();
   document.addEventListener('astro:before-swap', () => {

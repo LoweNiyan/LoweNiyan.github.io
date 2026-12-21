@@ -222,18 +222,21 @@ main {
 }
 
 .more_page h1 {
-    font-size: 100px;
+    /* 给右上角导航留出空间，同时限制矮屏上的标题高度。 */
+    font-size: clamp(36px, min(calc((100vw - 136px) / 4.6), 13dvh), 110px);
+    line-height: 1.25;
     font-family: var(--pixel-font);
 }
 
-.more_menu li a{
+.more_menu li a {
     display: inline-block;
-    font-size: 60px;
+    font-size: clamp(28px, min(15.5vw, 11dvh - 18px), 76px);
+    line-height: 1.42;
     font-weight: 700;
-    letter-spacing: -10px;
+    letter-spacing: -0.045em;
     color: #555;
     transform-origin: 5px center;
-    transform: scaleX(3);
+    transform: scaleX(2.75);
 }
 
 .more_menu li a:is(:hover, :focus-visible) {
@@ -251,7 +254,7 @@ main {
     bottom: 32px;
     width: calc(100vw - 240px);
     min-height: 60px;
-    font-size: 20px;
+    font-size: clamp(16px, min(4vw, 2.6dvh), 22px);
     border: 1px solid #000;
     padding: 6px 16px 8px;
 }
@@ -352,7 +355,9 @@ main {
         padding-inline: 16px;
         --size: min(100px, 13vw, calc((100vw - 32px) / 7.2), 11dvh);
     }
+}
 
+@media (max-width: 840px), (max-height: 480px) {
     .more_btn {
         bottom: 16px;
         left: 16px;
@@ -365,25 +370,14 @@ main {
         padding: 16px;
     }
 
-    .more_page h1 {
-        font-size: 48px;
-    }
-
-    .more_menu li a {
-        font-size: 32px;
-        letter-spacing: -4px;
-        transform: scaleX(2);
-    }
-
     #more_info {
         right: 16px;
         width: calc(100vw - 32px);
         bottom: 78px;
-        font-size: 16px;
     }
 }
 @media (max-height: 480px) {
     #more_info { width: 46vw; bottom: 16px; }
     .more_page h1 { font-size: 32px; }
-    .more_menu li a { font-size: 24px; }
+    .more_menu li a { font-size: 24px; transform: scaleX(2); }
 }

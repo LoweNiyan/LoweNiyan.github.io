@@ -1,0 +1,117 @@
+---
+import { PAGE_EFFECTS } from '../consts';
+import '../style/transitions.css';
+---
+
+<section id="nav-settings" aria-label="显示设置">
+  <fieldset>
+    <legend>主题</legend>
+    <div class="themes">
+      <label><input type="radio" name="theme" value="light" />浅色</label>
+      <label><input type="radio" name="theme" value="dark" checked />深色</label>
+      <label><input type="radio" name="theme" value="system" />系统</label>
+    </div>
+  </fieldset>
+  <label class="row">
+    页面切换效果
+    <select name="effect">
+      <option value="random">随机</option>
+      {Object.entries(PAGE_EFFECTS).map(([value, label]) => <option value={value}>{label}</option>)}
+      <option value="none">无</option>
+    </select>
+  </label>
+  <label class="row">
+    减少动态效果
+    <input type="checkbox" role="switch" name="reduce" />
+  </label>
+  <small class="motion-note" hidden>系统已开启减少动态效果</small>
+</section>
+
+<script>
+  import '../js/preferences.js';
+</script>
+
+<style>
+  #nav-settings {
+    margin: auto 28px 0;
+    border-top: 1px solid #282828;
+    padding: 18px 0;
+    display: grid;
+    gap: 10px;
+    color: #bbb;
+    color-scheme: dark;
+    font: 15px/1.4 var(--pixel-font);
+  }
+  fieldset { border: 0; min-width: 0; }
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 9px;
+    border: 1px solid #393939;
+  }
+  .themes label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 34px;
+    cursor: pointer;
+    color: #999;
+  }
+  .themes label + label { border-left: 1px solid #393939; }
+  .themes input { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
+  .themes label:has(:checked) {
+    background: #331019;
+    color: #ff8399;
+    box-shadow: inset 0 -2px #ff284f;
+  }
+  .themes label:has(:focus-visible) { outline: 2px solid #ff284f; }
+  .row:has(select:disabled) {
+    color: #626262;
+    cursor: not-allowed;
+  }
+  .row {
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: pointer;
+  }
+  select {
+    font: inherit;
+    color: #ddd;
+    border: 1px solid #393939;
+    border-radius: 0;
+    background: #101010;
+    padding: 5px;
+    width: 100px;
+    cursor: inherit;
+  }
+  select:disabled { color: inherit; border-color: #242424; }
+  [role="switch"] {
+    appearance: none;
+    width: 40px;
+    height: 22px;
+    border: 1px solid #555;
+    border-radius: 0;
+    background: #171717;
+    cursor: inherit;
+  }
+  [role="switch"]::before {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin: 3px;
+    background: #aaa;
+  }
+  [role="switch"]:checked { background: #ff284f; border-color: #ff284f; }
+  [role="switch"]:checked::before { transform: translateX(18px); background: white; }
+  [role="switch"]:disabled { opacity: .65; cursor: not-allowed; }
+  small { color: #999; font-size: 13px; }
+  @media (max-width: 359px) {
+    #nav-settings { margin-inline: 20px; font-size: 14px; }
+  }
+</style>

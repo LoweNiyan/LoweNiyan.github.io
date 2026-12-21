@@ -1,0 +1,49 @@
+/* 仅文章页使用浅色，保留原有像素字形和玫红强调色。 */
+html[data-article][data-theme="light"] {
+    color-scheme: light;
+    background: var(--paper);
+    color: var(--ink);
+
+    body, .nav-page-backdrop { background: var(--paper); color: var(--ink); }
+    body::before, body::after, &::before { content: none; }
+    .page-content { background: var(--paper) !important; }
+    .blog-title, .blog-body :is(h1, h2, h3, h4, h5, h6) { color: var(--ink); }
+    .blog-author, .blog-meta, .tag, caption { color: var(--muted); }
+    .blog-meta, .tag, .blog-body hr { border-color: var(--rule); }
+    .tag:hover { color: var(--accent); background: #ffe3ea; }
+    .blog-body { color: #353238; }
+    .blog-body a { color: var(--accent); background: #ffe3ea; }
+    .blog-body a:hover { color: white; background: var(--accent); }
+    .blog-body del { color: var(--muted); text-decoration-color: currentColor; }
+    mark { color: var(--ink); }
+    spoiler-text { background: var(--ink); color: var(--ink); }
+    spoiler-text:hover { background: var(--wash); }
+    blockquote {
+        background: #f2efed;
+        border-left-color: #dfa0af;
+        color: #504951;
+    }
+    blockquote blockquote { background: var(--paper); outline-color: var(--rule); }
+    table { background: #fff; color: var(--ink); }
+    th, td { border-color: var(--rule); }
+    thead th, tfoot td { background: var(--wash); color: var(--ink); }
+    tbody tr:nth-child(even) { background: #f7f6f5; }
+    tbody tr:hover { background: #ffedf1; }
+    :not(pre) > code, samp, kbd { background: var(--wash); color: var(--ink); }
+    kbd { border-color: #aaa6a4; box-shadow: 0 2px #aaa6a4; text-shadow: none; }
+    pre { background: #fff; border: 1px solid var(--rule); }
+    .astro-code, .astro-code span {
+        color: var(--shiki-light) !important;
+        background-color: var(--shiki-light-bg, transparent) !important;
+    }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--wash); }
+    ::-webkit-scrollbar-thumb { background: #aaa6a4; }
+
+    .mini-nav-bar, .crumb-link, .crumb-sep, .mini-nav-toggle,
+    [data-comments] .placeholder { color: var(--muted); }
+    .crumb-current, .crumb-link:hover, .mini-nav-toggle:hover,
+    .mini-nav-toggle[aria-expanded="true"] { color: var(--ink); }
+    [data-comments] .placeholder { border-color: var(--rule); }
+    [data-comments] button { color: var(--accent); background: white; border-color: var(--rule); }
+    [data-comments] button:hover { background: #ffe3ea; }
+}

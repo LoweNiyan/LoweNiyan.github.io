@@ -27,7 +27,16 @@ function remarkScripts() {
 export default defineConfig({
   site: "https://nyan.work",
   trailingSlash: "never",
+  vite: {
+    // 编辑器以 --host 启动预览，和 npm run dev 并行时分开写入预构建缓存。
+    cacheDir: process.argv.includes('--host') ? 'node_modules/.vite-host' : 'node_modules/.vite',
+    optimizeDeps: { include: ['giscus'] },
+  },
   markdown: {
+    shikiConfig: {
+      themes: { dark: 'github-dark', light: 'github-light' },
+      defaultColor: 'dark',
+    },
     processor: unified({
       gfm: false,
       remarkPlugins: [

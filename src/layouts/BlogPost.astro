@@ -6,6 +6,7 @@ import MiniNav from '../components/MiniNav.astro';
 import Tag from '../components/Tag.astro';
 import { Image } from 'astro:assets';
 import 'katex/dist/katex.min.css';
+import '../style/article-light.css';
 
 type Props = CollectionEntry<'blog'>['data'] & {
     slug?: string;
@@ -14,8 +15,17 @@ type Props = CollectionEntry<'blog'>['data'] & {
 const { title, summary, pubDate, time, updatedDate, image, author, tags } = Astro.props;
 ---
 
-<html lang="zh-CN">
+<html lang="zh-CN" data-article>
     <head>
+        <script is:inline>
+            // 首次绘制前恢复阅读配色，站内切页由 preferences.js 接管。
+            try {
+                const { theme } = JSON.parse(localStorage.getItem('nyan.preferences') || '{}');
+                if (theme === 'light' || (theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
+                    document.documentElement.dataset.theme = 'light';
+                }
+            } catch {}
+        </script>
         <BaseHead type="article" title={`${title} - nyan.work`} description={summary} image={image} />
         <style is:global>
             :root {

@@ -56,7 +56,11 @@ const { links = false } = Astro.props;
         function load() {
             retry.hidden = true;
             status.textContent = '正在加载评论…';
-            thread.replaceChildren(document.importNode(template.content, true));
+            const fragment = document.importNode(template.content, true);
+            if (document.documentElement.matches('html[data-article][data-theme="light"]')) {
+                fragment.querySelector('giscus-widget')!.setAttribute('theme', 'light');
+            }
+            thread.replaceChildren(fragment);
             observer.observe(placeholder);
         }
 
