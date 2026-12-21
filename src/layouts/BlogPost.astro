@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import Comments from '../components/Comments.astro';
+import ReadingTools from '../components/ReadingTools.astro';
 import BaseHead from '../components/BaseHead.astro';
 import MiniNav from '../components/MiniNav.astro';
 import Tag from '../components/Tag.astro';
@@ -170,6 +171,11 @@ const { title, summary, pubDate, time, updatedDate, image, author, tags } = Astr
                     {pubDate.getMonth() + 1}月{pubDate.getDate()}日
                     {time && `  ${time}`}
                     <span data-views={`/blog/${Astro.props.slug}`} data-count-read hidden></span>
+                    {updatedDate && (
+                        <time datetime={updatedDate.toISOString().slice(0, 10)}>
+                            · 最后编辑于 {updatedDate.getUTCFullYear()}年{updatedDate.getUTCMonth() + 1}月{updatedDate.getUTCDate()}日
+                        </time>
+                    )}
                     <script src="../js/views.js"></script>
                 </div>
                 <main class="blog-body">
@@ -178,6 +184,7 @@ const { title, summary, pubDate, time, updatedDate, image, author, tags } = Astr
 
                 <Comments />
             </div>
+            <ReadingTools />
         </MiniNav>
     </body>
 </html>

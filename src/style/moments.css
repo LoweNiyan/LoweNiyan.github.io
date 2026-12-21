@@ -305,7 +305,26 @@ body {
     background: linear-gradient(#ccc0, #ccc, #ccc);
 }
 
+/* 索引标题链接覆盖整行，标签保留独立的筛选操作。 */
+.article-link {
+    text-decoration: none;
+}
+.index-item .article-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+.index-item .article-link:focus-visible::after {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+.index-item .tag {
+    position: relative;
+    z-index: 2;
+}
 .index-item {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;

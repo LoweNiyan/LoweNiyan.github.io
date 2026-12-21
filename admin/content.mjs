@@ -34,7 +34,7 @@ function replace(file, text) {
   fs.writeFileSync(tmp, text, { flag: 'wx' });
   fs.renameSync(tmp, file);
 }
-function article(id) {
+export function article(id) {
   check(
     fs.readdirSync(safe(blog), { recursive: true }).some((f) => f.replaceAll('\\', '/') === id) &&
       /\.mdx?$/.test(id),
@@ -48,6 +48,7 @@ function article(id) {
   const { title, summary, pubDate, time = '', author = '', tags = [], image = '' } = doc.toJS();
   return {
     doc,
+    raw,
     item: {
       id,
       kind: 'post',
@@ -186,6 +187,13 @@ export function save(d, remove = false) {
     }
     check(!rename || (current.item.draft && !d.id.includes('/')), '已发布文章的网址名不能修改');
     doc = current.doc;
+    if (!current.item.draft && !d.draft) {
+      const fields = ['title', 'summary', 'date', 'time', 'author', 'tags', 'image', 'body'];
+      const normalized = (s) => (s ?? '').replace(/\r\n?/g, '\n');
+      if (!fields.some((key) => normalized(current.item[key]) !== normalized(d[key]))) return current.item;
+      const now = new Date();
+      doc.set('updatedDate', new Date(+now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
+    }
   }
   if (!d.id || rename) {
     safe(blog);

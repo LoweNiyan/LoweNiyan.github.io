@@ -38,7 +38,8 @@ document.addEventListener('astro:page-load', () => {
 
   function toggleModal(entry) {
     if (entry) {
-      activeCard = cards.get(entry.id);
+      const card = cards.get(entry.id);
+      activeCard = card.querySelector('.card-preview') ?? card;
       const image = byId('modal_img');
       image.classList.toggle('has-img', !!entry.image);
       if (entry.image) image.src = entry.image;
@@ -89,10 +90,17 @@ document.addEventListener('astro:page-load', () => {
       const item = element('index-item', '', 'div');
       const wrap = element('index-item-text-wrap', '');
       const text = entry.title || entry.content;
-      wrap.append(element('index-item-text', text.length > 30 ? text.slice(0, 30) + '…' : text), ...tags(entry));
+      const title = element('index-item-text', text.length > 30 ? text.slice(0, 30) + '…' : text,
+        entry.type === 'article' ? 'a' : 'span');
+      if (entry.type === 'article') {
+        title.href = entry.url;
+        title.classList.add('article-link');
+      } else {
+        item.tabIndex = 0;
+      }
+      wrap.append(title, ...tags(entry));
       item.append(element('index-badge index-badge-' + entry.type, entry.type === 'article' ? 'A' : 'N'),
         wrap, element('index-item-time', entry.time));
-      item.tabIndex = 0;
       item.dataset.entryId = entry.id;
       fragment.append(item);
     }
@@ -128,6 +136,7 @@ document.addEventListener('astro:page-load', () => {
     }
   };
   container.addEventListener('click', ({ target }) => {
+    if (target.closest('.article-link')) return;
     const tag = target.closest('.tag');
     const item = target.closest('[data-entry-id]');
     if (tag) {

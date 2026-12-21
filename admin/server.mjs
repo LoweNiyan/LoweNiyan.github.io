@@ -1,11 +1,11 @@
 import http from 'node:http';
-import { spawn } from 'node:child_process';
+import { fork, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { build as bundle } from 'esbuild';
 import { library, save, picture, upload, check, safe, hash, localDraft } from './content.mjs';
-import { status, diff, change, build, syncPost } from './git.mjs';
+import { status, diff, change, build, syncPost, deletePost } from './git.mjs';
 
 const host = '127.0.0.1:' + Number(process.env.ADMIN_PORT || 3000);
 const url = 'http://' + host;
@@ -95,11 +95,63 @@ async function reveal({ kind, file }) {
   });
   return {};
 }
+let preview;
+let previewState = { state: 'stopped' };
+function startPreview() {
+  if (preview) return previewState;
+  const child = fork(new URL('./preview.mjs', import.meta.url), [], {
+    windowsHide: true,
+    stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+  });
+  preview = child;
+  previewState = { state: 'starting' };
+  const timeout = setTimeout(() => {
+    previewState = { state: 'failed', error: '启动超时，请检查后台终端' };
+    child.kill();
+  }, 90000);
+  child.once('message', ({ port, error }) => {
+    clearTimeout(timeout);
+    if (preview !== child || previewState.state !== 'starting') return;
+    previewState = error ? { state: 'failed', error } : { state: 'running', port };
+  });
+  child.on('error', (error) => {
+    if (preview === child) previewState = { state: 'failed', error: error.message };
+  });
+  child.once('close', () => {
+    clearTimeout(timeout);
+    if (preview !== child) return;
+    preview = null;
+    if (previewState.state === 'failed') return;
+    previewState =
+      previewState.state === 'stopping'
+        ? { state: 'stopped' }
+        : { state: 'failed', error: '预览进程已退出，请检查后台终端' };
+  });
+  return previewState;
+}
+function stopPreview() {
+  if (!preview || previewState.state === 'stopping') return previewState;
+  const child = preview;
+  const ready = previewState.state === 'running' && child.connected;
+  previewState = { state: 'stopping' };
+  if (ready) {
+    child.send('stop');
+    const timeout = setTimeout(() => {
+      if (preview === child) child.kill();
+    }, 3000);
+    child.once('close', () => clearTimeout(timeout));
+  } else child.kill();
+  return previewState;
+}
 let busy = false;
 let checkingRemote;
 const api = {
+  startPreview,
+  stopPreview,
+  previewStatus: () => previewState,
   shutdown: (data) => {
     check(data.project === project, '项目目录不匹配');
+    stopPreview();
     server.close();
     return { stopped: true };
   },
@@ -115,6 +167,12 @@ const api = {
   diff,
   upload,
   syncPost,
+  deletePost,
+  views: async () => {
+    const response = await fetch('https://nyan.work/api/views', { signal: AbortSignal.timeout(6000) });
+    check(response.ok, '阅读量暂不可用');
+    return response.json();
+  },
   localDraft: (d) => localDraft(d),
   removeLocal: (d) => localDraft(d, true),
   save: (d) => save(d),
@@ -164,8 +222,8 @@ const server = http
         check(size <= 16 * 1024 * 1024, '请求太大，图片请控制在 11 MB 内');
         parts.push(chunk);
       }
-      check(!busy, '正在处理其他操作，请稍后重试');
-      const exclusive = key !== 'status';
+      check(!busy || key === 'previewStatus', '正在处理其他操作，请稍后重试');
+      const exclusive = !['status', 'views', 'previewStatus'].includes(key);
       if (exclusive) busy = true;
       try {
         const result = await api[key](JSON.parse(Buffer.concat(parts).toString()));

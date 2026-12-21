@@ -8,5 +8,6 @@ export interface Note {
 }
 
 export const notes: Note[] = [
+  {"type":"note","date":"2026-12-22","time":"00:17","content":"滚木"},
   { type: 'note', date: '2026-07-11', time: '22:00', content: '不知道写些什么(´-ω-`)', image: 'src/assets/img/test_image.jpg' },
 ];

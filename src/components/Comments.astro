@@ -6,7 +6,7 @@ interface Props {
 const { links = false } = Astro.props;
 ---
 
-<section aria-label="评论区" data-comments>
+<section id={links ? undefined : 'comments'} tabindex={links ? undefined : -1} aria-label="评论区" data-comments>
     <div class="placeholder">
         <span role="status">正在加载评论…</span>
         <button type="button" hidden>重新加载</button>

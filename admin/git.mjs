@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import fs from 'node:fs';
-import { check, hash, localDraft, save } from './content.mjs';
+import { article, check, hash, localDraft, save } from './content.mjs';
 import { marked } from 'marked';
 
 const run = promisify(execFile);
@@ -169,12 +169,44 @@ function postImages(post) {
   return [...names].filter(Boolean).map((name) => 'src/assets/img/' + name);
 }
 
-export async function syncPost({ post, head, draft }) {
-  check(post.kind === 'post' && typeof draft === 'boolean');
+async function checkPostHead(head) {
   const before = await status({ refresh: true });
   check(!before.warning, before.warning);
   canPush(before);
   check(head === before.head, '本地提交已变化，请刷新后重试');
+  return before;
+}
+
+export async function deletePost({ id, rev, head }) {
+  const before = await checkPostHead(head);
+  const { raw, item } = article(id);
+  check(item.rev === rev, '文章已被修改，请刷新后核对');
+  const file = 'src/content/blog/' + id;
+  check(!before.files.some((f) => f.path === file), '文章有未提交的更改，请先在 Git 页核对');
+  await git('ls-files', '--error-unmatch', '--', file);
+  save(item, true);
+  try {
+    return await change('publish', {
+      head,
+      branch: before.branch,
+      paths: [file],
+      message: '删除文章：' + (item.title || id),
+    });
+  } catch (err) {
+    if ((await git('rev-parse', 'HEAD')).trim() === head) {
+      if (!fs.existsSync(file)) fs.writeFileSync(file, raw, { flag: 'wx' });
+      if ((await git('diff', '--cached', '--name-only', '--diff-filter=D', '--', file)).trim()) {
+        await git('restore', '--staged', '--', file);
+      }
+      throw err;
+    }
+    throw Error('删除已在本地提交，推送未确认。请到 Git 页检查并重试推送。');
+  }
+}
+
+export async function syncPost({ post, head, draft }) {
+  check(post.kind === 'post' && typeof draft === 'boolean');
+  const before = await checkPostHead(head);
   const assets = postImages(post);
   const item = save({ ...post, draft });
   try {
@@ -182,7 +214,9 @@ export async function syncPost({ post, head, draft }) {
     const files = new Set(['src/content/blog/' + item.id, ...assets]);
     if (post.id) files.add('src/content/blog/' + post.id);
     const paths = state.files.filter((f) => files.has(f.path)).map((f) => f.path);
-    const message = (draft ? '保存文章草稿' : '发布文章') + '：' + (item.title.trim() || item.id);
+    const live = post.id && !post.draft;
+    const operation = draft ? (live ? '下架文章' : '保存文章草稿') : live ? '发布编辑' : '发布文章';
+    const message = operation + '：' + (item.title.trim() || item.id);
     if (paths.length) await change('publish', { head, branch: before.branch, paths, message });
     else if (state.ahead) await change('push', { head, branch: before.branch });
     else check((await git('ls-files', '--', 'src/content/blog/' + item.id)).trim(), '文章文件被 Git 忽略');

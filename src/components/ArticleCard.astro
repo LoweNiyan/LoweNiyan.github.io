@@ -25,15 +25,15 @@ const { entry, index = 0 } = Astro.props;
 const loading = index < 4 ? 'eager' : 'lazy';
 ---
 
-<div class="log-card-article" tabindex="0" data-entry-id={entry.id}>
-  <div class="card-img-wrap">
+<div class="log-card-article" data-entry-id={entry.id}>
+  <button type="button" class="card-img-wrap card-preview" aria-controls="modal" aria-label={`预览《${entry.title}》`}>
     {entry.imageMeta
       ? <Image src={entry.imageMeta} alt="" loading={loading} />
       : <span class="card-img-placeholder">+</span>
     }
-  </div>
+  </button>
 
-  <div class="card-title">{entry.title}</div>
+  <div class="card-title"><a class="article-link" href={entry.url}>{entry.title}</a></div>
 
   {entry.tags && entry.tags.length > 0 && (
     <div class="card-tags">
@@ -41,16 +41,17 @@ const loading = index < 4 ? 'eager' : 'lazy';
     </div>
   )}
 
-  <div class="card-summary">{entry.summary}</div>
+  <div class="card-summary"><a class="article-link" href={entry.url}>{entry.summary}</a></div>
   <div class="card-info">
-        {entry.author && <div class="card-author">{entry.author}</div>}
-        <div class="card-time">{entry.time}<span data-views={entry.url} hidden></span></div>
+    {entry.author && <div class="card-author">{entry.author}</div>}
+    <div class="card-time">{entry.time}<span data-views={entry.url} hidden></span></div>
   </div>
 
 </div>
 
 <style is:global>
 .log-card-article {
+    position: relative;
     scroll-snap-align: center;
     flex-shrink: 0;
     width: min(480px, 78vw);
@@ -92,6 +93,9 @@ const loading = index < 4 ? 'eager' : 'lazy';
     transform: scale(1.15);
 }
 .card-img-wrap {
+    padding: 0;
+    border: 0;
+    cursor: pointer;
     width: 100%;
     height: 200px;
     background: #111;
@@ -133,20 +137,29 @@ const loading = index < 4 ? 'eager' : 'lazy';
     margin-top: 5px;
     margin-bottom: 8px;
 }
+.card-info {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
 .card-author {
-    display: inline-block;
-    width: 50%;
     font-size: 13px;
     color: #666;
-    margin-bottom: 4px;
 }
 .card-time {
-    display: inline-block;
-    width: 50%;
+    margin-left: auto;
     font-size: 13px;
     color: #555;
-    margin-top: 16px;
     text-align: right;
     font-family: var(--mono-font);
+}
+.log-card-article .article-link {
+    color: inherit;
+}
+.log-card-article .article-link:is(:hover, :focus-visible) {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 </style>

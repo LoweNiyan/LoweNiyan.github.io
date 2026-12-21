@@ -1,0 +1,188 @@
+<reading-tools data-start>
+    <button type="button" disabled>
+        <span class="estimate"></span>
+        <span class="meter" role="progressbar" aria-label="阅读进度" aria-valuenow="0">
+            <span class="track"></span><span class="percent">0%</span>
+        </span>
+        <span class="top">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+                <path d="M2 1h14v2H2zm6 4h2v2h2v2h2v2h2v2h-3v-2h-2V9h-1v8H8V9H7v2H5v2H2v-2h2V9h2V7h2z"/>
+            </svg>
+            回顶
+        </span>
+    </button>
+    <a href="#comments" aria-label="跳转到评论区">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+            <path fill-rule="evenodd" d="M2 1h14v2h2v10h-2v2H8v2H4v-2H2v-2H0V3h2zm0 2v10h4v2h1v-2h9V3z"/>
+            <path d="M4 7h2v2H4zm4 0h2v2H8zm4 0h2v2h-2z"/>
+        </svg>
+        评论
+    </a>
+</reading-tools>
+
+<script>
+    import { reducedMotion } from '../js/preferences.js';
+
+    class ReadingTools extends HTMLElement {
+        private cleanup?: () => void;
+
+        connectedCallback() {
+            const article = document.querySelector<HTMLElement>('.blog-body')!;
+            const page = document.body;
+            const button = this.querySelector('button')!;
+            const comments = this.querySelector('a')!;
+            const meter = this.querySelector('.meter')!;
+            const label = this.querySelector('.percent')!;
+            const text = article.innerText;
+            const chars = text.match(/\p{Script=Han}/gu)?.length ?? 0;
+            const words = text.replace(/\p{Script=Han}/gu, ' ').match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+            const minutes = Math.max(1, Math.ceil(chars / 400 + words / 200));
+            const estimate = `预计阅读 ${minutes}min`;
+            this.querySelector('.estimate')!.textContent = estimate;
+
+            const controller = new AbortController();
+            const { signal } = controller;
+            button.addEventListener('click', () => {
+                const options = { top: 0, behavior: reducedMotion() ? 'instant' : 'smooth' } as const;
+                page.scrollTo(options);
+                window.scrollTo(options);
+            }, { signal });
+
+            let last = -1;
+            let timer: number;
+            const update = () => {
+                // 不同布局下滚动容器可能为 body 或窗口，正文末尾进入视口即读完。
+                const offset = Math.max(0, page.scrollTop + window.scrollY);
+                const remaining = article.getBoundingClientRect().bottom - window.innerHeight;
+                const value = remaining <= 0 ? 100 : Math.floor(100 * offset / (offset + remaining));
+                if (value === last) return;
+                last = value;
+                this.toggleAttribute('data-start', value === 0);
+                meter.setAttribute('aria-valuenow', String(value));
+                this.style.setProperty('--read', value + '%');
+                label.textContent = value + '%';
+                button.disabled = value === 0;
+                button.setAttribute('aria-label', value ? `已读 ${value}%，回到顶部` : estimate);
+                clearTimeout(timer);
+                if (value === 100) {
+                    timer = window.setTimeout(() => {
+                        if (comments === document.activeElement) button.focus({ preventScroll: true });
+                        comments.inert = true;
+                        this.setAttribute('data-end', '');
+                    }, 650);
+                } else if (this.hasAttribute('data-end')) {
+                    comments.inert = false;
+                    this.removeAttribute('data-end');
+                }
+            };
+            const observer = new ResizeObserver(update);
+            observer.observe(article);
+            observer.observe(document.querySelector('.blog-page')!);
+            page.addEventListener('scroll', update, { signal, passive: true });
+            window.addEventListener('scroll', update, { signal, passive: true });
+            window.addEventListener('resize', update, { signal });
+            this.cleanup = () => {
+                controller.abort();
+                observer.disconnect();
+                clearTimeout(timer);
+            };
+            update();
+        }
+
+        disconnectedCallback() { this.cleanup?.(); }
+    }
+    customElements.define('reading-tools', ReadingTools);
+</script>
+
+<style>
+    reading-tools {
+        --highlight: #ff5274;
+        --edge: #424046;
+        --surface: #141316;
+        --size: 154px;
+        --merge: 360ms cubic-bezier(.22,.8,.25,1);
+        position: fixed;
+        z-index: 10;
+        right: max(20px, env(safe-area-inset-right));
+        bottom: calc(20px + env(safe-area-inset-bottom));
+        display: flex;
+        color: #eee;
+        font: 16px/1 var(--font-pixel-7), var(--font-pixel-dos), monospace;
+        user-select: none;
+    }
+    :global(html[data-theme="light"]) reading-tools {
+        --highlight: var(--accent);
+        --edge: var(--rule);
+        --surface: var(--paper);
+        color: var(--ink);
+    }
+    :global(.page-content.shifted) reading-tools { display: none; }
+    button, a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 44px;
+        width: 90px;
+        gap: 8px;
+        font: inherit;
+        color: inherit;
+        background: var(--surface);
+        border: 1px solid var(--edge);
+        border-radius: 99px;
+        box-shadow: 0 3px 0 #0003;
+        cursor: pointer;
+    }
+    button {
+        position: relative;
+        z-index: 1;
+        width: var(--size);
+        transition: width var(--merge), border-color .2s;
+    }
+    button:disabled { cursor: default; opacity: 1; }
+    a {
+        margin-left: 8px;
+        transition: margin-left var(--merge), opacity .2s, filter .2s, border-color .2s;
+    }
+    button > span {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        filter: blur(5px);
+        transition: opacity .18s, filter .22s;
+    }
+    [data-start] .estimate, reading-tools:not([data-start]) .meter, [data-end] .top,
+    button:focus-visible .top { opacity: 1; filter: none; }
+    [data-end] button { width: 90px; }
+    [data-end] a { margin-left: -90px; opacity: 0; filter: blur(5px); }
+    [data-end] button .meter, button:focus-visible span:not(.top) { opacity: 0; filter: blur(5px); }
+    @media (hover: hover) {
+        button:enabled:hover .top { opacity: 1; filter: none; }
+        button:enabled:hover span:not(.top) { opacity: 0; filter: blur(5px); }
+    }
+    .track {
+        width: 70px;
+        height: 12px;
+        background: linear-gradient(to right, var(--highlight) var(--read, 0%), var(--edge) 0);
+        mask: repeating-linear-gradient(to right, black 0 5px, transparent 5px 7px);
+    }
+    .percent { font: 16px/1 var(--pixel-font); width: 4ch; text-align: right; }
+    svg { color: var(--highlight); }
+    :is(button:enabled, a):is(:hover, :focus-visible) { border-color: var(--highlight); color: var(--highlight); }
+    @media (max-width: 600px) {
+        reading-tools {
+            --size: 132px;
+            right: max(12px, env(safe-area-inset-right));
+            bottom: calc(12px + env(safe-area-inset-bottom));
+        }
+        .track { width: 49px; }
+    }
+    :global(html[data-reduce-motion]) reading-tools * { transition: none; }
+    @media (prefers-reduced-motion: reduce) {
+        reading-tools * { transition: none; }
+    }
+    @media print { reading-tools { display: none; } }
+</style>
