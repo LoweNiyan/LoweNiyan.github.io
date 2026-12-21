@@ -33,8 +33,8 @@ const email = 'Nyaqwertyuiop@outlook.com';
   <head>
     <link rel="preload" as="image" href={sky.src} fetchpriority="high" />
     <BaseHead
-      title="洛濔（LoweNiyan）的联系方式"
-      description="给洛濔（LoweNiyan）写信，或在哔哩哔哩、GitHub 和微信公众号找到我。"
+      title="洛濔联系页"
+      description="What about 洛濔?"
       image={avatar}
     />
     <script type="application/ld+json" set:html={JSON.stringify(profile)} />
@@ -62,15 +62,15 @@ const email = 'Nyaqwertyuiop@outlook.com';
                 <image href={testImage.src} width="740" height="205" preserveAspectRatio="none"/>
               </g>
             </svg>
-            <div class="mast">洛濔的自留地<small>ＮＹＡＮ．ＷＯＲＫ</small></div>
+            <div class="mast">赛博尼莫点。<small>ＮＹＡＮ．ＷＯＲＫ</small></div>
           </header>
           <nav aria-label="博客栏目">
-            <a href="/">首页</a><a href="/moments">动态</a><a href="/links">友链</a><a href="/about">关于本站</a><a href="/connect" aria-current="page">联系我</a>
+            <a href="/">首页</a><a href="/moments">动态</a><a href="/about">关于</a><a href="/connect" aria-current="page">联系</a><a href="/links">友链</a>
           </nav>
           <main>
             <aside>
               <h2>博主档案</h2>
-              <Image class="portrait" src={avatar} alt="洛濔的 B 站头像" width={240} height={240} loading="eager" />
+              <Image class="portrait" src={avatar} alt="头像" width={240} height={240} loading="eager" />
               <strong>洛濔</strong>
               <p>aka LoweNiyan、NyaLowe</p>
               <a class="letter" href={'mailto:' + email}>✉ 给我写信</a>
@@ -80,7 +80,7 @@ const email = 'Nyaqwertyuiop@outlook.com';
               <div class="entry">
                 <h1>怎么找到洛濔？</h1>
                 <div class="byline">作者：洛濔　┊　分类：关于我</div>
-                <p>嗨，我是洛濔。路过这里，欢迎给我写封信！</p>
+                <p>嗨，我是洛濔。欢迎联系我！</p>
                 <dl>
                   <dt>电子邮箱</dt>
                   <dd><a href={'mailto:' + email}>{email}</a> <button type="button" data-copy={email} aria-live="polite">复制</button></dd>
