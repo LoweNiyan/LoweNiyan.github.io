@@ -15,7 +15,8 @@ function texture(gl) {
 class PhosphorScreen extends HTMLElement {
   connectedCallback() {
     if (!window.WebGL2RenderingContext || !WebGL2RenderingContext.prototype.texElementSubImage2D ||
-        !HTMLCanvasElement.prototype.requestPaint || !HTMLCanvasElement.prototype.updateElementGeometry) return;
+        !HTMLCanvasElement.prototype.requestPaint || !HTMLCanvasElement.prototype.updateElementGeometry ||
+        !HTMLCanvasElement.prototype.getElementImageDefaultSize) return;
     // Allow the HTML parser to finish creating the slotted page on client navigation.
     this.frame = requestAnimationFrame(() => this.mount());
   }
@@ -61,11 +62,11 @@ class PhosphorScreen extends HTMLElement {
     const output = gl.getUniformLocation(program, 'outputSize');
     const stepPx = gl.getUniformLocation(program, 'stepPx');
     const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    let w = 0, h = 0, cols = 0, rows = 0;
+    let w = 0, h = 0, cols = 0, rows = 0, sourceWidth = 0, sourceHeight = 0;
     const controller = new AbortController();
     const firstPaint = setTimeout(() => this.restore?.(), 3000);
     const observer = new ResizeObserver(() => {
-      const height = page.offsetHeight;
+      const height = page.getBoundingClientRect().height;
       canvas.style.height = height + 'px';
       align();
       canvas.requestPaint();
@@ -98,8 +99,10 @@ class PhosphorScreen extends HTMLElement {
     }, { signal: controller.signal });
     canvas.onpaint = () => {
       try {
-        const width = canvas.clientWidth * devicePixelRatio, height = page.offsetHeight * devicePixelRatio;
-        const x = Math.ceil(width), y = Math.ceil(height);
+        // Integer CSS layout metrics lose fractional pixels at non-integral zoom.
+        const root = page.getBoundingClientRect();
+        const x = Math.round(root.width * devicePixelRatio);
+        const y = Math.round(root.height * devicePixelRatio);
         if (!x || !y) return;
         if (Math.max(x, y) > limit || x * y > 16000000) return restore();
         gl.bindTexture(gl.TEXTURE_2D, source);
@@ -114,9 +117,19 @@ class PhosphorScreen extends HTMLElement {
           gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, emission, 0);
           if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return restore();
           gl.activeTexture(gl.TEXTURE0);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        }
+        // The DOM upload is sized in canvas coordinates, after the backing store resize.
+        const image = canvas.getElementImageDefaultSize(page);
+        const sw = Math.ceil(image.width), sh = Math.ceil(image.height);
+        if (!sw || !sh || Math.max(sw, sh) > limit || sw * sh > 16000000) return restore();
+        if (sw !== sourceWidth || sh !== sourceHeight) {
+          sourceWidth = sw;
+          sourceHeight = sh;
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, sw, sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         }
         gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, page);
+        // WebGL reports invalid copies via the error flag, not a JS exception.
+        if (gl.getError() !== gl.NO_ERROR) return restore();
 
         // Aim for XGA at desktop size, keeping at least 0.8 samples per CSS pixel.
         const cssWidth = page.offsetWidth;
@@ -144,7 +157,6 @@ class PhosphorScreen extends HTMLElement {
         gl.viewport(0, 0, w, h);
         gl.useProgram(program);
         // Frontmost regions override the pictures underneath (titles, floating controls).
-        const root = page.getBoundingClientRect();
         const sx = w / root.width, sy = h / root.height;
         let n = 0;
         for (const el of regions) {
@@ -179,7 +191,7 @@ class PhosphorScreen extends HTMLElement {
         restore();
       }
     };
-    canvas.style.height = page.offsetHeight + 'px';
+    canvas.style.height = page.getBoundingClientRect().height + 'px';
     page.replaceWith(canvas);
     page.setAttribute('drawable', '');
     page.style.width = '100%';
