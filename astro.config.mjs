@@ -28,6 +28,8 @@ export default defineConfig({
   site: "https://nyan.work",
   trailingSlash: "never",
   vite: {
+    // Astro emits these endpoint URLs after Vite processes the stylesheet.
+    build: { rolldownOptions: { external: [/^\/fonts\/crt\/(?:song-1[2346]|title)\.woff2$/] } },
     // 编辑器以 --host 启动预览，和 npm run dev 并行时分开写入预构建缓存。
     cacheDir: process.argv.includes('--host') ? 'node_modules/.vite-host' : 'node_modules/.vite',
     optimizeDeps: { include: ['giscus'] },

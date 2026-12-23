@@ -1,0 +1,70 @@
+/* Each em matches the design grid. Browser coverage handles fractional DPR. */
+@font-face {
+  font-family: "CRT 12";
+  src: url("/fonts/crt/latin-12.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0020-007E, U+25B6, U+2709, U+273F;
+}
+@font-face {
+  font-family: "CRT 12";
+  src: url("/fonts/crt/song-12.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CRT 13";
+  src: url("/fonts/crt/latin-13.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0020-007E, U+25B6, U+2709, U+273F;
+}
+@font-face {
+  font-family: "CRT 13";
+  src: url("/fonts/crt/song-13.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CRT 14";
+  src: url("/fonts/crt/latin-14.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0020-007E, U+25B6, U+2709, U+273F;
+}
+@font-face {
+  font-family: "CRT 14";
+  src: url("/fonts/crt/song-14.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CRT 16";
+  src: url("/fonts/crt/latin-16.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0020-007E, U+25B6, U+2709, U+273F;
+}
+@font-face {
+  font-family: "CRT 16";
+  src: url("/fonts/crt/song-16.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CRT Title";
+  src: url("/fonts/crt/title.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CRT Kai";
+  src: url("/fonts/crt/kai.woff2") format("woff2");
+  font-display: swap;
+}
+
+phosphor-screen {
+  --crt-12: "CRT 12", SimSun, serif;
+  --crt-13: "CRT 13", SimSun, serif;
+  --crt-14: "CRT 14", SimSun, serif;
+  --crt-16: "CRT 16", SimSun, serif;
+  --crt-title: "CRT Title", SimSun, serif;
+}
+

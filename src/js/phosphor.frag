@@ -4,19 +4,22 @@ uniform sampler2D signalImage;
 uniform sampler2D page;
 uniform float rangeScale;
 uniform vec4 regions[16];
+uniform int regionKind[16];
 uniform int regionCount;
+uniform float pixelRatio;
 
-// Positive bottom edges mark photos, negative ones mark overlaid controls.
-bool isPhoto(vec2 pixel) {
+// Last matching element wins, so controls can cover a photo or a heading.
+int kindAt(vec2 pixel) {
   for (int i = regionCount - 1; i >= 0; --i) {
     vec4 r = regions[i];
-    if (pixel.x >= r.x && pixel.y >= r.y && pixel.x < r.z && pixel.y < abs(r.w))
-      return r.w > 0.;
+    if (pixel.x >= r.x && pixel.y >= r.y && pixel.x < r.z && pixel.y < r.w)
+      return regionKind[i];
   }
-  return false;
+  return 0;
 }
 uniform vec2 outputSize;
 uniform vec2 stepPx;
+uniform vec4 beamGain;
 out vec4 color;
 
 // Beam current for each stripe at its own horizontal position on a scan line.
@@ -28,14 +31,23 @@ vec3 current(vec3 x, float y) {
   return pow(voltage, vec3(2.2));
 }
 
-// Steepen the coverage ramp on high-contrast strokes without moving their centres.
-vec3 uiPixel(ivec2 p, out float edge) {
+// Rasterize large outlines on the CSS grid at integral scales. At fractional
+// scales keep browser coverage, avoiding irregular one/two-pixel strokes.
+vec3 uiSample(ivec2 p, bool grid) {
+  if (!grid) return texelFetch(page, p, 0).rgb;
+  vec2 centre = (floor(vec2(p) / pixelRatio) + .5) * pixelRatio;
+  return texture(page, centre / vec2(textureSize(page, 0))).rgb;
+}
+
+vec3 uiPixel(ivec2 p, bool grid, out float edge) {
   ivec2 last = textureSize(page, 0) - 1;
-  vec3 c = texelFetch(page, p, 0).rgb;
+  vec3 c = uiSample(p, grid);
+  vec3 surround = vec3(0.);
   vec3 lo = c, hi = c;
   const ivec2 axis[4] = ivec2[4](ivec2(-1,0), ivec2(1,0), ivec2(0,-1), ivec2(0,1));
   for (int i=0; i<4; ++i) {
-    vec3 neighbour = texelFetch(page, clamp(p+axis[i], ivec2(0), last), 0).rgb;
+    vec3 neighbour = uiSample(clamp(p+axis[i], ivec2(0), last), grid);
+    surround += .25 * neighbour;
     lo = min(lo, neighbour);
     hi = max(hi, neighbour);
   }
@@ -43,17 +55,19 @@ vec3 uiPixel(ivec2 p, out float edge) {
   edge = smoothstep(.07, .5, max(max(span.r, span.g), span.b));
   vec3 coverage = (c-lo) / max(span, vec3(.001));
   vec3 hard = lo + span*smoothstep(.24, .76, coverage);
-  return mix(c, hard, .65*smoothstep(.15, .52, span));
+  vec3 ink = mix(c, hard, .08*smoothstep(.15, .52, span));
+  return mix(pow(ink, vec3(2.2)), pow(surround, vec3(2.2)), .21);
 }
 
 void main() {
   vec2 size = vec2(textureSize(signalImage, 0));
   vec2 pixel = vec2(gl_FragCoord.x, outputSize.y - gl_FragCoord.y);
-  bool photo = isPhoto(pixel);
+  int kind = kindAt(pixel);
+  bool photo = kind == 1;
+  bool grid = kind == 2 && pixelRatio >= 2. && pixelRatio == floor(pixelRatio);
   float edge = 0.;
-  vec3 native = vec3(0.);
-  if (!photo) native = uiPixel(ivec2(pixel), edge);
-  vec3 local = pow(native, vec3(2.2));
+  vec3 local = vec3(0.);
+  if (!photo) local = uiPixel(ivec2(pixel), grid, edge);
   float pitch = stepPx.x;
   // At 2.5 px, alternate quarter-pixel offsets for equal brightness on both lines.
   vec2 origin = vec2(.5*pitch, stepPx.y == 2.5 ? 1.25 : floor(stepPx.y * .5) + .5);
@@ -68,11 +82,11 @@ void main() {
     for (int y = -1; y <= 1; ++y) {
       float line = nearest.y + float(y);
       float dy = (pixel.y - origin.y) / stepPx.y - line;
-      // UI strokes drive only their own output pixel, without sampling neighbours.
+      // Keep the wider UI beam independent of the downsampled photo signal.
       vec3 energy = photo ? current(strip/outputSize.x, (line+.5)/size.y) : local;
       // Beam blooming and lateral light diffusion in the faceplate.
       vec3 sx = .20 + .085 * energy;
-      vec3 sy = .095 + .085 * energy;
+      vec3 sy = photo ? .095 + .085 * energy : .14 + .078 * energy;
       vec3 vx = sx*sx + aperture.x;
       vec3 vy = sy*sy + aperture.y;
       vec3 radius2 = dx*dx/vx + dy*dy/vy;
@@ -82,6 +96,12 @@ void main() {
   }
   // Store linear emission before highlight compression. Keep a little direct
   // drive on the UI so a one-pixel stroke survives a scan-line trough.
-  vec3 flux = mix(1.32*light, local, .46*edge);
-  color = vec4(flux / rangeScale, 1.-edge);
+  vec3 flux = photo ? 1.32*light : mix(1.19*light, local, .12 + .20*edge);
+  // Use the pre-mask signal to distinguish a real light boundary from the
+  // dark gap between two scan lines. Alpha carries this through the mip chain.
+  vec3 drive = photo ? pow(texture(signalImage, pixel/outputSize).rgb, vec3(2.2)) : local;
+  vec2 gain = photo ? beamGain.zw : beamGain.xy;
+  vec3 mid = mix(vec3(1.), vec3(gain.x), smoothstep(.12, .35, drive));
+  flux *= mix(mid, vec3(gain.y), clamp((drive-.35)/.65, 0., 1.));
+  color = vec4(flux / rangeScale, dot(drive, vec3(.2126, .7152, .0722)));
 }

@@ -1,0 +1,30 @@
+nyan.work CRT font subsets • 2026-12-23
+
+song-*.woff2
+WenQuanYi Bitmap Song, 2004–2010 The WenQuanYi Project Board of Trustees
+and Qianqian Fang. GPL v2 with font embedding exception (retained).
+Original notices and license: README.txt, COPYING.txt.
+Subsets with normalized EM and vertical metrics. The original outlines are
+preserved. Source: https://github.com/AmusementClub/WenQuanYi-Bitmap-Song-TTF
+Use WenQuanYi Bitmap Song {12,13,14,16}px.ttf as {12,13,14,16}.ttf.
+
+latin-*.woff2
+Nyan Grid, pixel outlines generated from Arimo, SIL OFL 1.1 (Arimo.txt).
+https://github.com/google/fonts/tree/main/ofl/arimo
+Use Arimo[wght].ttf as Arimo.ttf and OFL.txt as Arimo.txt.
+
+title.woff2
+Noto Serif SC, subset at weight 600, SIL OFL 1.1 (Serif.txt).
+https://github.com/google/fonts/tree/main/ofl/notoserifsc
+Use NotoSerifSC[wght].ttf as Serif.ttf.
+
+kai.woff2
+LXGW WenKai Regular, four-character web subset, SIL OFL 1.1 (Kai.txt).
+https://github.com/lxgw/LxgwWenKai
+Use fonts/TTF/LXGWWenKai-Regular.ttf as Kai.ttf.
+
+Astro generates the Song and title subsets from both pages automatically.
+Only to replace the source fonts, rebuild the masters and fixed faces
+with Python 3, Pillow, fonttools and brotli:
+python scripts/crt-fonts.py <directory containing the above source fonts>
+https://github.com/LoweNiyan/LoweNiyan.github.io/blob/main/scripts/crt-fonts.py

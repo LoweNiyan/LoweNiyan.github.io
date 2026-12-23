@@ -2,6 +2,7 @@ import glow from './phosphor-glow.frag?raw';
 import fragment from './phosphor.frag?raw';
 import { createProgram } from './fullscreen-program.js';
 import downsample from './video-signal.frag?raw';
+import { crt, phosphorGrid } from './phosphor-settings.js';
 
 function texture(gl) {
   const image = gl.createTexture();
@@ -17,9 +18,31 @@ class PhosphorScreen extends HTMLElement {
     if (!window.WebGL2RenderingContext || !WebGL2RenderingContext.prototype.texElementSubImage2D ||
         !HTMLCanvasElement.prototype.requestPaint || !HTMLCanvasElement.prototype.updateElementGeometry ||
         !HTMLCanvasElement.prototype.getElementImageDefaultSize) return;
-    // Allow the HTML parser to finish creating the slotted page on client navigation.
-    this.frame = requestAnimationFrame(() => this.mount());
+    window.addEventListener('resize', this.update);
+    window.addEventListener('beforeprint', this.beforePrint);
+    window.addEventListener('afterprint', this.afterPrint);
+    this.watchDensity();
   }
+
+  watchDensity = () => {
+    this.density = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    this.density.addEventListener('change', this.watchDensity, { once: true });
+    this.update();
+  };
+
+  update = () => {
+    // Use the visible short edge, not the height of a long scrollable page.
+    const shortEdge = Math.round(Math.min(innerWidth, innerHeight) * devicePixelRatio);
+    const enabled = !this.printing && shortEdge >= 1080;
+    if (enabled === this.enabled) return;
+    this.enabled = enabled;
+    cancelAnimationFrame(this.frame);
+    if (enabled) this.frame = requestAnimationFrame(() => this.mount());
+    else this.restore?.();
+  };
+
+  beforePrint = () => { this.printing = true; this.update(); };
+  afterPrint = () => { this.printing = false; this.update(); };
 
   mount() {
     const page = this.firstElementChild;
@@ -39,7 +62,8 @@ class PhosphorScreen extends HTMLElement {
     const video = texture(gl);
     gl.activeTexture(gl.TEXTURE2);
     const emission = texture(gl);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    const glowStrength = Number.isFinite(crt.glow) ? Math.max(0, crt.glow) : 1;
+    if (glowStrength > 0) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     const screen = gl.createFramebuffer();
     const hdr = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
     // On RGBA8 reserve headroom for overbright emitters, not just display white.
@@ -47,6 +71,7 @@ class PhosphorScreen extends HTMLElement {
     gl.useProgram(compose);
     gl.uniform1i(gl.getUniformLocation(compose, 'emission'), 2);
     gl.uniform1f(gl.getUniformLocation(compose, 'rangeScale'), range);
+    gl.uniform1f(gl.getUniformLocation(compose, 'glowStrength'), glowStrength);
     const nearLevel = gl.getUniformLocation(compose, 'nearLevel');
     gl.useProgram(program);
     gl.uniform1f(gl.getUniformLocation(program, 'rangeScale'), range);
@@ -55,16 +80,31 @@ class PhosphorScreen extends HTMLElement {
     gl.activeTexture(gl.TEXTURE0);
     const bounds = gl.getUniformLocation(program, 'regions[0]');
     const count = gl.getUniformLocation(program, 'regionCount');
-    const regions = page.querySelectorAll('img:not(.blue-frame), header svg, header a, .mast, .service, .promo button, .promo small');
+    // A masthead is already composited with the sky. A separate link rectangle
+    // would change the beam on transparent pixels between and around glyphs.
+    const regions = page.querySelectorAll('header, img:not(header img, .blue-frame), h1, .article-body, .service, .promo button, .promo small');
     const boxes = new Float32Array(16 * 4);
+    const kinds = new Int32Array(16);
+    const kindLocation = gl.getUniformLocation(program, 'regionKind[0]');
+    const pixelRatio = gl.getUniformLocation(program, 'pixelRatio');
     const buffer = gl.createFramebuffer();
     const signal = gl.getUniformLocation(encoder, 'signalSize');
     const output = gl.getUniformLocation(program, 'outputSize');
     const stepPx = gl.getUniformLocation(program, 'stepPx');
+    const gain = gl.getUniformLocation(program, 'beamGain');
+    let grid, density;
     const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     let w = 0, h = 0, cols = 0, rows = 0, sourceWidth = 0, sourceHeight = 0;
     const controller = new AbortController();
-    const firstPaint = setTimeout(() => this.restore?.(), 3000);
+    // Keep the existing page visible until a non-black frame has been produced.
+    // The live DOM goes into the canvas; only this temporary cover is inert.
+    let cover = page.cloneNode(true);
+    cover.inert = true;
+    cover.setAttribute('aria-hidden', 'true');
+    cover.style.cssText = 'position:absolute;inset:0 auto auto 0;width:100%;pointer-events:none';
+    const probe = new Uint8Array(8 * 8 * 4);
+    let nextProbe = 0;
+    const firstPaint = setTimeout(() => this.restore?.(), 1500);
     const observer = new ResizeObserver(() => {
       const height = page.getBoundingClientRect().height;
       canvas.style.height = height + 'px';
@@ -82,6 +122,7 @@ class PhosphorScreen extends HTMLElement {
       controller.abort();
       observer.disconnect();
       canvas.onpaint = null;
+      cover?.remove();
       page.removeAttribute('drawable');
       page.style.removeProperty('width');
       page.style.removeProperty('--screen-bottom');
@@ -91,24 +132,20 @@ class PhosphorScreen extends HTMLElement {
       this.restore = null;
     };
     canvas.addEventListener('webglcontextlost', restore, { signal: controller.signal });
-    window.addEventListener('beforeprint', () => {
-      restore();
-      window.addEventListener('afterprint', () => {
-        if (this.isConnected && !this.restore) this.mount();
-      }, { once: true });
-    }, { signal: controller.signal });
     canvas.onpaint = () => {
       try {
         // Integer CSS layout metrics lose fractional pixels at non-integral zoom.
         const root = page.getBoundingClientRect();
         const x = Math.round(root.width * devicePixelRatio);
         const y = Math.round(root.height * devicePixelRatio);
-        if (!x || !y) return;
+        if (!x || !y || gl.isContextLost()) return restore();
         if (Math.max(x, y) > limit || x * y > 16000000) return restore();
         gl.bindTexture(gl.TEXTURE_2D, source);
-        if (x !== w || y !== h) {
+        const resized = x !== w || y !== h;
+        if (resized) {
           canvas.width = w = x;
           canvas.height = h = y;
+          if (gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h) return restore();
           align();
           gl.activeTexture(gl.TEXTURE2);
           gl.texImage2D(gl.TEXTURE_2D, 0, hdr ? gl.RGBA16F : gl.RGBA8, w, h, 0,
@@ -135,9 +172,11 @@ class PhosphorScreen extends HTMLElement {
         const cssWidth = page.offsetWidth;
         const target = Math.max(cssWidth * .8, Math.min(1024, cssWidth * 1.35));
         const columns = Math.min(w, Math.round(target));
-        // Leave room for the beam to fall off between adjacent sweeps.
-        const spacing = Math.max(2.5, Math.round(2 * devicePixelRatio));
-        const lines = Math.max(1, Math.round(h / spacing));
+        if (density !== devicePixelRatio) {
+          density = devicePixelRatio;
+          grid = phosphorGrid(density);
+        }
+        const lines = Math.max(1, Math.round(h / grid.height));
         gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
         if (cols !== columns || rows !== lines) {
           cols = columns;
@@ -162,28 +201,44 @@ class PhosphorScreen extends HTMLElement {
         for (const el of regions) {
           const r = el.getBoundingClientRect();
           if (!r.width || !r.height || n === boxes.length) continue;
-          const photo = el.matches('img, header svg');
+          const photo = el.matches('img');
+          const heading = el.matches('header, h1, [data-text-size="20"] .article-body');
+          kinds[n / 4] = photo ? 1 : heading ? 2 : 0;
           const inset = photo ? el.clientLeft : 0;
           boxes[n++] = (r.left - root.left + inset) * sx;
           boxes[n++] = (r.top - root.top + inset) * sy;
           boxes[n++] = (r.right - root.left - inset) * sx;
-          boxes[n++] = (r.bottom - root.top - inset) * sy * (photo ? 1 : -1);
+          boxes[n++] = (r.bottom - root.top - inset) * sy;
         }
         gl.uniform1i(count, n / 4);
         gl.uniform4fv(bounds, boxes);
+        gl.uniform1iv(kindLocation, kinds);
+        gl.uniform1f(pixelRatio, devicePixelRatio);
         gl.uniform2f(output, w, h);
-        gl.uniform2f(stepPx, Math.max(1.5, 1.5 * devicePixelRatio), spacing);
+        gl.uniform2f(stepPx, grid.width, grid.height);
+        gl.uniform4fv(gain, grid.gain);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.activeTexture(gl.TEXTURE2);
-        gl.generateMipmap(gl.TEXTURE_2D);
+        if (glowStrength > 0) gl.generateMipmap(gl.TEXTURE_2D);
         gl.activeTexture(gl.TEXTURE0);
         gl.useProgram(compose);
-        gl.uniform1f(nearLevel, Math.max(1, Math.log2(2 * devicePixelRatio)));
+        gl.uniform1f(nearLevel, Math.log2(Math.max(grid.width, grid.height)));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        // Both pages have a light background. Check the first frame and resizes,
+        // then sample at most once per second while the page is repainting.
+        const now = performance.now();
+        if (resized || now >= nextProbe) {
+          nextProbe = now + 1000;
+          gl.readPixels((w >> 1) - 4, (h >> 1) - 4, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, probe);
+          if (!probe.some((value, i) => i % 4 !== 3 && value > 8)) return restore();
+        }
+        if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return restore();
         canvas.updateElementGeometry(page, { canvasTransform: new DOMMatrix() });
         if (!this.hasAttribute('data-active')) {
           clearTimeout(firstPaint);
+          cover.remove();
+          cover = null;
           this.dataset.active = '';
         }
       } catch (error) {
@@ -192,7 +247,7 @@ class PhosphorScreen extends HTMLElement {
       }
     };
     canvas.style.height = page.getBoundingClientRect().height + 'px';
-    page.replaceWith(canvas);
+    page.replaceWith(canvas, cover);
     page.setAttribute('drawable', '');
     page.style.width = '100%';
     canvas.append(page);
@@ -201,6 +256,11 @@ class PhosphorScreen extends HTMLElement {
   }
 
   disconnectedCallback() {
+    window.removeEventListener('resize', this.update);
+    window.removeEventListener('beforeprint', this.beforePrint);
+    window.removeEventListener('afterprint', this.afterPrint);
+    this.density?.removeEventListener('change', this.watchDensity);
+    this.enabled = this.printing = false;
     cancelAnimationFrame(this.frame);
     this.restore?.();
   }

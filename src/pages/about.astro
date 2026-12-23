@@ -79,7 +79,7 @@ const siteName = '尼亚沃克';
         const sizes = article.querySelectorAll<HTMLButtonElement>('[data-size]');
         sizes.forEach(button => {
           button.onclick = () => {
-            article.style.fontSize = button.dataset.size + 'px';
+            article.dataset.textSize = button.dataset.size;
             sizes.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
           };
         });
@@ -108,7 +108,7 @@ const siteName = '尼亚沃克';
     min-height: 100dvh;
     background: linear-gradient(#c2e1fb, #f0f6fb 380px);
     color: #333;
-    font: 12px SimSun, "宋体", serif;
+    font: 12px var(--crt-12);
   }
   .sheet {
     max-width: 1000px;
@@ -136,7 +136,7 @@ const siteName = '尼亚沃克';
   }
   header a {
     color: inherit;
-    font: bold 54px/1.1 KaiTi, STKaiti, SimSun, serif;
+    font: bold 54px/1.1 "CRT Kai", KaiTi, STKaiti, SimSun, serif;
     letter-spacing: .12em;
     text-shadow: 2px 2px white, 3px 3px #20569366;
   }
@@ -148,8 +148,8 @@ const siteName = '尼亚沃克';
   nav a {
     flex: 1;
     text-align: center;
-    font: bold 16px/36px SimSun, "宋体", serif;
-    letter-spacing: .3em;
+    font: 16px/36px var(--crt-16);
+    letter-spacing: 5px;
     text-shadow: 1px 1px #003c81;
   }
   nav a + a { border-left: 1px solid #91caf6; box-shadow: -1px 0 #115797; }
@@ -164,8 +164,10 @@ const siteName = '尼亚沃克';
   .location a, button { color: #034f95; }
   .location a:hover, button:hover, button[aria-pressed="true"] { color: #b00; text-decoration: underline; }
   main { padding: 35px 5% 0; }
-  article { font-size: 16px; }
-  h1 { color: #073f80; text-align: center; font: bold clamp(20px, 4vw, 26px)/1.5 SimSun, "宋体", serif; }
+  article { font: 16px var(--crt-16); }
+  article[data-text-size="14"] { font: 14px var(--crt-14); }
+  article[data-text-size="20"] { font: 20px var(--crt-title); }
+  h1 { color: #073f80; text-align: center; font: 600 clamp(20px, 4vw, 26px)/1.5 var(--crt-title); }
   .tools {
     display: flex;
     justify-content: center;
@@ -174,7 +176,7 @@ const siteName = '尼亚沃克';
     margin-top: 16px;
     border-block: 1px dashed #b3bdc7;
     color: #555;
-    font: 12px/32px SimSun, "宋体", serif;
+    font: 12px/32px var(--crt-12);
   }
   button { font: inherit; border: none; background: none; }
   .article-body { min-height: max(300px, 100dvh - 430px); padding-block: 2em; line-height: 2; }
@@ -329,7 +331,7 @@ const siteName = '尼亚沃克';
     align-items: center;
     gap: 6px;
     padding: 10px 14px;
-    font: bold 16px SimSun, "宋体", serif;
+    font: 16px var(--crt-16);
     color: #04559d;
   }
   .service a:hover span { color: #be2600; text-decoration: underline; }
@@ -337,7 +339,7 @@ const siteName = '尼亚沃克';
     header { height: 112px; padding-top: 32px; overflow: hidden; }
     header a { font-size: 38px; }
     header img { mask-image: linear-gradient(to right, #0005, #000 75%); }
-    nav a { font-size: 14px; }
+    nav a { font: 14px/36px var(--crt-14); }
     .tools { column-gap: .5em; }
   }
   @media print {
