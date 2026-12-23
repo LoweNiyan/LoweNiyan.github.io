@@ -1,29 +1,6 @@
 import { reducedMotion } from './preferences.js';
 import fragment from './signal.frag?raw';
-
-const vertex = `#version 300 es
-void main() {
-  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
-  gl_Position = vec4(p * 2. - 1., 0., 1.);
-}`;
-
-function createProgram(gl) {
-  const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.warn('404 signal shader:', gl.getProgramInfoLog(program));
-    gl.deleteProgram(program);
-    return null;
-  }
-  return program;
-}
+import { createProgram } from './fullscreen-program.js';
 
 // Rasterize the real labels at their layout positions only when the layout changes.
 function uploadPicture(gl, size, host, image, labels) {
@@ -68,7 +45,7 @@ class SignalScreen extends HTMLElement {
     if (signal.aborted) return;
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
     if (!gl) return;
-    const program = createProgram(gl);
+    const program = createProgram(gl, fragment);
     if (!program) return;
     gl.useProgram(program);
     const time = gl.getUniformLocation(program, 'time');

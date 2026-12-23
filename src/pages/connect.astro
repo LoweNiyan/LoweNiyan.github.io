@@ -1,6 +1,7 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
 import ConnectIntro from '../components/ConnectIntro.astro';
+import PhosphorScreen from '../components/PhosphorScreen.astro';
 import MiniNav from '../components/MiniNav.astro';
 import { Image, getImage } from 'astro:assets';
 import weixinQR from '../assets/img/公众号二维码.jpg';
@@ -42,7 +43,7 @@ const email = 'Nyaqwertyuiop@outlook.com';
   <body>
     <ConnectIntro sky={sky.src} />
     <MiniNav>
-      <div class="weblog">
+      <PhosphorScreen><div class="weblog">
         <div class="album">
           <header>
             <svg viewBox="0 0 740 247" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -96,7 +97,7 @@ const email = 'Nyaqwertyuiop@outlook.com';
           </main>
           <footer>© 洛濔　·　<a href="/">返回首页</a>　|　<a href="/rss.xml">订阅 RSS</a></footer>
         </div>
-      </div>
+      </div></PhosphorScreen>
     </MiniNav>
     <script>
       document.addEventListener('astro:page-load', () => {

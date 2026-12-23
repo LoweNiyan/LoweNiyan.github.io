@@ -4,6 +4,7 @@ import sky from '../assets/img/about-sky.png';
 import legend from '../assets/img/legend.png';
 import legendBlue from '../assets/img/legend-blue.png';
 import BaseHead from '../components/BaseHead.astro';
+import PhosphorScreen from '../components/PhosphorScreen.astro';
 import MiniNav from '../components/MiniNav.astro';
 const siteName = '尼亚沃克';
 ---
@@ -15,7 +16,7 @@ const siteName = '尼亚沃克';
   </head>
   <body>
     <MiniNav siteName={siteName}>
-      <div class="portal">
+      <PhosphorScreen><div class="portal">
         <div class="sheet">
           <header>
             <Image src={sky} alt="" loading="eager" />
@@ -67,7 +68,7 @@ const siteName = '尼亚沃克';
             <button type="button" class="decoy" data-quip={line} aria-label={`假关闭按钮 ${index + 1}`}>×</button>
           ))}
         </aside>
-      </div>
+      </div></PhosphorScreen>
     </MiniNav>
     <script>
       const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -137,7 +138,7 @@ const siteName = '尼亚沃克';
     color: inherit;
     font: bold 54px/1.1 KaiTi, STKaiti, SimSun, serif;
     letter-spacing: .12em;
-    text-shadow: 2px 2px white, 3px 3px 3px #20569366;
+    text-shadow: 2px 2px white, 3px 3px #20569366;
   }
   nav {
     display: flex;
@@ -215,7 +216,7 @@ const siteName = '尼亚沃克';
     text-align: center;
     font: 900 15px/34px SimHei, sans-serif;
     color: #ffed85;
-    text-shadow: 0 1px #310000, 0 0 5px #f60;
+    text-shadow: 0 1px #310000;
     border-top: 2px solid #fabe53;
     background: linear-gradient(90deg, #230000, #b81503, #230000);
   }
@@ -286,7 +287,7 @@ const siteName = '尼亚沃克';
     position: fixed;
     z-index: 1;
     right: 10px;
-    bottom: calc(10px + var(--clearance, 0px));
+    bottom: calc(10px + var(--clearance, 0px) + var(--screen-bottom, 0px));
     transition: none;
   }
   .service {
@@ -322,6 +323,7 @@ const siteName = '尼亚沃克';
     background: linear-gradient(#ff9468, #d23611);
     border: 1px solid white;
   }
+  .service svg { shape-rendering: crispEdges; }
   .service span {
     display: flex;
     align-items: center;

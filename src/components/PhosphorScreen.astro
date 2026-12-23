@@ -1,0 +1,12 @@
+<phosphor-screen><slot /></phosphor-screen>
+<script src="../js/phosphor.js"></script>
+
+<style>
+  phosphor-screen, phosphor-screen :global(canvas) {
+    display: block;
+    width: 100%;
+    transition: none;
+  }
+  :global(html:has(phosphor-screen[data-active])::before),
+  :global(body:has(phosphor-screen[data-active])::after) { content: none; }
+</style>

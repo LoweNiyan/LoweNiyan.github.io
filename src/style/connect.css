@@ -35,7 +35,7 @@
   top: 25%;
   font: bold clamp(24px, 4vw, 40px)/1.2 var(--pixel-font);
   color: white;
-  text-shadow: 2px 2px #11468e, 0 0 5px #155098;
+  text-shadow: 2px 2px #11468e;
   letter-spacing: .06em;
 }
 .weblog .mast small { display: block; margin-top: 8px; font: bold 13px monospace; letter-spacing: .25em; }
@@ -55,7 +55,7 @@
   border-inline-start: 1px solid #ffffff55;
 }
 .weblog nav a:last-child { border-right: 1px solid #ffffff55; }
-.weblog nav a:is(:hover,[aria-current]) { background: linear-gradient(#e97157, #d7533f 50%, #b93c2e); color: white; text-shadow: 0 1px 2px #922b20; }
+.weblog nav a:is(:hover,[aria-current]) { background: linear-gradient(#e97157, #d7533f 50%, #b93c2e); color: white; text-shadow: 0 1px #922b20; }
 .weblog main { display: grid; grid-template-columns: 206px 1fr; gap: 12px; margin: 12px 6px; align-items: start; }
 .weblog :is(aside,article) { background: white; border: 1px solid #f3b18c; }
 .weblog h2 {
