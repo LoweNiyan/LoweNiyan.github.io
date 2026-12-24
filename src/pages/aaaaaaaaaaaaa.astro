@@ -1,0 +1,29 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <BaseHead title="屏幕保护程序" description="三维管道、变幻线、星空飞行和三维花盒。" />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <xp-saver>
+      <canvas aria-label="屏幕保护程序"></canvas>
+    </xp-saver>
+    <script src="../js/xp-saver.js"></script>
+  </body>
+</html>
+
+<style>
+  :global(html:has(xp-saver))::after { display: none; }
+  body { margin: 0; background: black; overflow: hidden; }
+  xp-saver {
+    position: fixed;
+    inset: 0;
+    background: black;
+    cursor: none;
+    user-select: none;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+</style>

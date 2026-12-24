@@ -7,6 +7,19 @@ uniform vec4 regions[16];
 uniform int regionKind[16];
 uniform int regionCount;
 uniform float pixelRatio;
+uniform ivec3 cursor;
+uniform vec2 patchOrigin;
+uniform ivec2 cursorRows[20];
+
+// Use integer output pixels even over the low-resolution photo signal.
+float cursorInk(ivec2 pixel) {
+  ivec2 p = pixel - cursor.xy;
+  if (cursor.z == 0 || any(lessThan(p, ivec2(0))) ||
+      any(greaterThanEqual(p, ivec2(16, 20) * cursor.z))) return -1.;
+  p /= cursor.z;
+  ivec2 ink = cursorRows[p.y] & ivec2(1 << p.x);
+  return ink.x != 0 ? 0. : ink.y != 0 ? 1. : -1.;
+}
 
 // Last matching element wins, so controls can cover a photo or a heading.
 int kindAt(vec2 pixel) {
@@ -61,13 +74,19 @@ vec3 uiPixel(ivec2 p, bool grid, out float edge) {
 
 void main() {
   vec2 size = vec2(textureSize(signalImage, 0));
-  vec2 pixel = vec2(gl_FragCoord.x, outputSize.y - gl_FragCoord.y);
+  vec2 coord = gl_FragCoord.xy + patchOrigin;
+  vec2 pixel = vec2(coord.x, outputSize.y - coord.y);
   int kind = kindAt(pixel);
   bool photo = kind == 1;
   bool grid = kind == 2 && pixelRatio >= 2. && pixelRatio == floor(pixelRatio);
   float edge = 0.;
   vec3 local = vec3(0.);
-  if (!photo) local = uiPixel(ivec2(pixel), grid, edge);
+  float ink = cursorInk(ivec2(pixel));
+  if (ink >= 0.) {
+    photo = false;
+    local = vec3(ink);
+    edge = 1.;
+  } else if (!photo) local = uiPixel(ivec2(pixel), grid, edge);
   float pitch = stepPx.x;
   // At 2.5 px, alternate quarter-pixel offsets for equal brightness on both lines.
   vec2 origin = vec2(.5*pitch, stepPx.y == 2.5 ? 1.25 : floor(stepPx.y * .5) + .5);

@@ -1,0 +1,46 @@
+.portal-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: black;
+  cursor: none;
+  transition: none;
+}
+
+.portal-intro > div {
+  position: relative;
+  width: min(44vh, 76vw);
+  aspect-ratio: 1;
+  transform: translate(-25%, 12.5%);
+  container-type: inline-size;
+}
+
+.portal-intro div { transition: none; }
+.portal-intro > div > div {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: plus-lighter;
+}
+.portal-intro > div > div > div {
+  height: 100%;
+  background: white;
+}
+
+/* 直视门外亮处时，眩光越过门扇轮廓，白色核心仍保留清晰的边。 */
+.portal-intro .doorway {
+  /* 遮罩高度随门角移动，斜边以下保持纯黑白。 */
+  mask-image: linear-gradient(black 88%, transparent 100%);
+  mask-repeat: no-repeat;
+  filter:
+    drop-shadow(0 0 .8cqw rgb(255 255 255 / 60%))
+    drop-shadow(0 0 3.6cqw rgb(255 255 255 / 34%))
+    drop-shadow(0 0 12cqw rgb(255 255 255 / 20%));
+}
+

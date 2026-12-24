@@ -1,0 +1,125 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+
+const portal = (path: string) => `/portal?to=${encodeURIComponent(path)}`;
+const entries = [
+  ['HOME', '/'],
+  ['MOMENTS', '/moments'],
+  ['MINI GAME', '/secretnya'],
+  ['LOST', '-'],
+  [' ', '/aaaaaaaaaaaaa'],
+];
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <BaseHead title="枢纽" description="" />
+  </head>
+  <body data-hub>
+    <main lang="en">
+      <hub-boot>
+        <h1>NYAN BIOS <span>v0.13</span></h1>
+        <p>You are already here.</p>
+        <nav aria-label="Boot menu">
+          {entries.map(([name, href], index) => (
+            <a href={portal(href)} class:list={{ selected: index === 0 }}>
+              <span>0{index + 1}</span>{name}
+            </a>
+          ))}
+        </nav>
+        <footer>
+          <span>↑↓ Select</span>
+          <span>Enter Boot</span>
+          <a href={portal('/')}>Esc Exit</a>
+        </footer>
+      </hub-boot>
+    </main>
+  </body>
+</html>
+
+<style>
+  body {
+    background: #080603;
+    color: #ffc16b;
+    font: clamp(16px, 3.9vw, 22px)/1.4 var(--font-pixel-dos), monospace;
+    text-shadow:
+      0 0 2px #ffce83cc,
+      0 0 .35em #ff9d28cc,
+      0 0 .85em #ff870099,
+      0 0 1.6em #ff730055;
+  }
+  main {
+    min-height: 100%;
+    display: grid;
+    place-items: center;
+    padding: 2rem 6vw;
+  }
+  hub-boot { display: block; width: min(100%, 38ch); }
+  h1 { margin: 0; font: inherit; }
+  h1 span, p, footer { color: #cc9658; }
+  p { margin-top: .25em; }
+  nav { margin: 2.4em 0; }
+  a { color: inherit; transition: none; }
+  a:focus-visible { outline: 1px dashed currentColor; }
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 2ch;
+    min-height: max(44px, 2.25em);
+  }
+  nav a::before { content: '>'; visibility: hidden; margin-left: 1ch; }
+  nav a.selected {
+    background: #ffc16b;
+    color: #080603;
+    text-shadow: none;
+    box-shadow: 0 0 .55em #ff9d2880, 0 0 1.6em #ff870044;
+  }
+  nav a.selected::before { visibility: visible; }
+  footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: max(15px, .82em);
+  }
+  footer a:hover, footer a:focus-visible { color: #ffdc9c; text-decoration: underline; }
+</style>
+
+<script>
+  class HubBoot extends HTMLElement {
+    private controller?: AbortController;
+
+    connectedCallback() {
+      this.controller = new AbortController();
+      const { signal } = this.controller;
+      const items = [...this.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>];
+      const exit = this.querySelector<HTMLAnchorElement>('footer a')!;
+      let selected = 0;
+      const select = (index: number) => {
+        items[selected].classList.remove('selected');
+        selected = index;
+        items[selected].classList.add('selected');
+      };
+      items.forEach((item, index) => {
+        item.addEventListener('pointerenter', () => select(index), { signal });
+        item.addEventListener('focus', () => select(index), { signal });
+      });
+      document.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          const step = event.key === 'ArrowUp' ? -1 : 1;
+          items[(selected + step + items.length) % items.length].focus();
+        } else if (event.key === 'Enter' || event.key === 'Escape') {
+          event.preventDefault();
+          if (event.repeat) return;
+          if (event.key === 'Escape' || document.activeElement === exit) exit.click();
+          else items[selected].click();
+        }
+      }, { signal });
+    }
+
+    disconnectedCallback() {
+      this.controller?.abort();
+    }
+  }
+  customElements.define('hub-boot', HubBoot);
+</script>

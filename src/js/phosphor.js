@@ -3,6 +3,7 @@ import fragment from './phosphor.frag?raw';
 import { createProgram } from './fullscreen-program.js';
 import downsample from './video-signal.frag?raw';
 import { crt, phosphorGrid } from './phosphor-settings.js';
+import { installCursor } from './retro-cursor.js';
 
 function texture(gl) {
   const image = gl.createTexture();
@@ -15,6 +16,7 @@ function texture(gl) {
 
 class PhosphorScreen extends HTMLElement {
   connectedCallback() {
+    this.cursor = installCursor(this);
     if (!window.WebGL2RenderingContext || !WebGL2RenderingContext.prototype.texElementSubImage2D ||
         !HTMLCanvasElement.prototype.requestPaint || !HTMLCanvasElement.prototype.updateElementGeometry ||
         !HTMLCanvasElement.prototype.getElementImageDefaultSize) return;
@@ -48,7 +50,10 @@ class PhosphorScreen extends HTMLElement {
     const page = this.firstElementChild;
     const canvas = document.createElement('canvas');
     canvas.setAttribute('content', 'drawable');
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
+    // Cursor frames only replace two small rectangles in the last complete frame.
+    const gl = canvas.getContext('webgl2', {
+      alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true,
+    });
     if (!gl) return;
     const program = createProgram(gl, fragment);
     const encoder = createProgram(gl, downsample);
@@ -65,6 +70,10 @@ class PhosphorScreen extends HTMLElement {
     const glowStrength = Number.isFinite(crt.glow) ? Math.max(0, crt.glow) : 1;
     if (glowStrength > 0) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     const screen = gl.createFramebuffer();
+    const patch = texture(gl);
+    if (glowStrength > 0) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.bindTexture(gl.TEXTURE_2D, emission);
+    const patchBuffer = gl.createFramebuffer();
     const hdr = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
     // On RGBA8 reserve headroom for overbright emitters, not just display white.
     const range = hdr ? 1 : 6;
@@ -87,6 +96,10 @@ class PhosphorScreen extends HTMLElement {
     const kinds = new Int32Array(16);
     const kindLocation = gl.getUniformLocation(program, 'regionKind[0]');
     const pixelRatio = gl.getUniformLocation(program, 'pixelRatio');
+    const drawCursor = this.cursor?.bind(gl, program);
+    const cursor = gl.getUniformLocation(program, 'cursor');
+    const origin = gl.getUniformLocation(program, 'patchOrigin');
+    const glowOrigin = gl.getUniformLocation(compose, 'patchOrigin');
     const buffer = gl.createFramebuffer();
     const signal = gl.getUniformLocation(encoder, 'signalSize');
     const output = gl.getUniformLocation(program, 'outputSize');
@@ -104,6 +117,76 @@ class PhosphorScreen extends HTMLElement {
     cover.style.cssText = 'position:absolute;inset:0 auto auto 0;width:100%;pointer-events:none';
     const probe = new Uint8Array(8 * 8 * 4);
     let nextProbe = 0;
+    let previous, patchWidth, patchHeight, cursorFrame, deferredPaint;
+    let lastMove = -Infinity, lastPaint = -Infinity;
+    // The full emission texture and its mip levels never contain the pointer.
+    // Restore its old rectangle from that cache, then run both CRT passes in
+    // global pixel coordinates on a small tile with room for the far halo.
+    const renderCursor = (root) => {
+      if (previous) {
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(...previous);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.disable(gl.SCISSOR_TEST);
+        previous = null;
+      }
+      gl.useProgram(program);
+      const rect = drawCursor?.(root, w / root.width, h / root.height);
+      if (rect) {
+        // Align the tile to the coarsest sampled mip so the background
+        // doesn't shimmer as the pointer crosses neighbouring pixels.
+        const block = glowStrength ? 2 ** Math.ceil(Math.log2(Math.max(grid.width, grid.height)) + 2) : 1;
+        const pad = glowStrength ? 2 * block : 0;
+        const tileSize = size => Math.ceil((size + 4 * pad) / block) * block + block;
+        const pw = Math.min(w, tileSize(rect.width));
+        const ph = Math.min(h, tileSize(rect.height));
+        const bottom = h - rect.y - rect.height;
+        const alignTile = value => Math.floor(value / block) * block - 2 * pad;
+        const x = Math.max(0, Math.min(w - pw, alignTile(rect.x)));
+        const y = Math.max(0, Math.min(h - ph, alignTile(bottom)));
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, patch);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, patchBuffer);
+        if (pw !== patchWidth || ph !== patchHeight) {
+          patchWidth = pw;
+          patchHeight = ph;
+          gl.texImage2D(gl.TEXTURE_2D, 0, hdr ? gl.RGBA16F : gl.RGBA8, pw, ph, 0,
+            gl.RGBA, hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, patch, 0);
+        }
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, screen);
+        gl.blitFramebuffer(x, y, x + pw, y + ph, 0, 0, pw, ph, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        gl.viewport(0, 0, pw, ph);
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(rect.x - x, bottom - y, rect.width, rect.height);
+        gl.uniform2f(origin, x, y);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.disable(gl.SCISSOR_TEST);
+        gl.uniform2f(origin, 0, 0);
+        gl.uniform3i(cursor, 0, 0, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        if (glowStrength) gl.generateMipmap(gl.TEXTURE_2D);
+        gl.viewport(0, 0, w, h);
+        gl.useProgram(compose);
+        gl.uniform2f(glowOrigin, x, y);
+        previous = [rect.x - pad, bottom - pad, rect.width + 2 * pad, rect.height + 2 * pad];
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(...previous);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.disable(gl.SCISSOR_TEST);
+        gl.uniform2f(glowOrigin, 0, 0);
+        gl.bindTexture(gl.TEXTURE_2D, emission);
+        gl.activeTexture(gl.TEXTURE0);
+      } else gl.useProgram(compose);
+    };
+    this.paintCursor = () => {
+      lastMove = performance.now();
+      if (cursorFrame) return;
+      cursorFrame = requestAnimationFrame(() => {
+        cursorFrame = 0;
+        if (grid && !gl.isContextLost()) renderCursor(page.getBoundingClientRect());
+      });
+    };
     const firstPaint = setTimeout(() => this.restore?.(), 1500);
     const observer = new ResizeObserver(() => {
       const height = page.getBoundingClientRect().height;
@@ -118,6 +201,9 @@ class PhosphorScreen extends HTMLElement {
     };
     document.addEventListener('scroll', align, { capture: true, signal: controller.signal });
     const restore = this.restore = () => {
+      this.paintCursor = null;
+      cancelAnimationFrame(cursorFrame);
+      clearTimeout(deferredPaint);
       clearTimeout(firstPaint);
       controller.abort();
       observer.disconnect();
@@ -128,6 +214,7 @@ class PhosphorScreen extends HTMLElement {
       page.style.removeProperty('--screen-bottom');
       canvas.replaceWith(page);
       delete this.dataset.active;
+      this.cursor?.update();
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       this.restore = null;
     };
@@ -142,6 +229,20 @@ class PhosphorScreen extends HTMLElement {
         if (Math.max(x, y) > limit || x * y > 16000000) return restore();
         gl.bindTexture(gl.TEXTURE_2D, source);
         const resized = x !== w || y !== h;
+        // Animated backgrounds also invalidate the drawable. While tracking
+        // the pointer, reserve the other refreshes for the cursor alone.
+        const time = performance.now();
+        const remaining = 1000 / 30 - (time - lastPaint);
+        if (!resized && time - lastMove < 90 && remaining > 0) {
+          deferredPaint ??= setTimeout(() => {
+            deferredPaint = null;
+            canvas.requestPaint();
+          }, remaining);
+          return;
+        }
+        clearTimeout(deferredPaint);
+        deferredPaint = null;
+        lastPaint = time;
         if (resized) {
           canvas.width = w = x;
           canvas.height = h = y;
@@ -225,6 +326,10 @@ class PhosphorScreen extends HTMLElement {
         gl.useProgram(compose);
         gl.uniform1f(nearLevel, Math.log2(Math.max(grid.width, grid.height)));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        previous = null;
+        cancelAnimationFrame(cursorFrame);
+        cursorFrame = 0;
+        renderCursor(root);
         // Both pages have a light background. Check the first frame and resizes,
         // then sample at most once per second while the page is repainting.
         const now = performance.now();
@@ -240,6 +345,7 @@ class PhosphorScreen extends HTMLElement {
           cover.remove();
           cover = null;
           this.dataset.active = '';
+          this.cursor?.update();
         }
       } catch (error) {
         console.warn('CRT rendering unavailable', error);
@@ -256,6 +362,8 @@ class PhosphorScreen extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.cursor?.destroy();
+    this.cursor = null;
     window.removeEventListener('resize', this.update);
     window.removeEventListener('beforeprint', this.beforePrint);
     window.removeEventListener('afterprint', this.afterPrint);

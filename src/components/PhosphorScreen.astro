@@ -5,6 +5,17 @@ import '../style/crt-fonts.css';
 <script src="../js/phosphor.js"></script>
 
 <style>
+  :global(body[data-retro-cursor]), :global(body[data-retro-cursor] *) {
+    cursor: none !important;
+  }
+  :global(.retro-cursor) {
+    position: fixed;
+    pointer-events: none;
+    image-rendering: pixelated;
+    transition: none;
+  }
+  :global(.retro-cursor[hidden]) { display: none; }
+  @media print { :global(.retro-cursor) { display: none; } }
   phosphor-screen, phosphor-screen :global(canvas) {
     display: block;
     width: 100%;

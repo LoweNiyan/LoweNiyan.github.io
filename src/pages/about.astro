@@ -60,10 +60,12 @@ const siteName = '尼亚沃克';
         </aside>
         <aside class="promo" aria-label="《猫猫传奇》广告">
           <button class="dismiss" type="button">本页不再显示</button>
-          <Image src={legend} width={560} alt="猫猫传奇，一刀999" loading="eager" />
-          <Image class="blue-frame" src={legendBlue} width={560} alt="" loading="eager" />
-          <div class="loot" role="status">登录就送屠龙刀</div>
-          <small>广告</small>
+          <a href="/portal?to=/hub">
+            <Image src={legend} width={560} alt="猫猫传奇，一刀999" loading="eager" />
+            <Image class="blue-frame" src={legendBlue} width={560} alt="" loading="eager" />
+            <div class="loot" role="status">登录就送屠龙刀</div>
+            <small>广告</small>
+          </a>
           {['闪避！喵～', '暴击！猫毛＋999', '获得一条小鱼干', '复活次数＋1', '又点错了喵'].map((line, index) => (
             <button type="button" class="decoy" data-quip={line} aria-label={`假关闭按钮 ${index + 1}`}>×</button>
           ))}
@@ -196,6 +198,8 @@ const siteName = '尼亚沃克';
     border-color: #ff3612;
     animation: pop-up .45s ease-out 1.2s backwards, neon var(--cycle);
   }
+  .promo a { display: block; color: inherit; text-decoration: none; }
+  .promo a:focus-visible { outline: 2px solid gold; }
   .promo img { display: block; width: 100%; height: auto; }
   .blue-frame {
     position: absolute;

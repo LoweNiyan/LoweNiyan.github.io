@@ -21,6 +21,10 @@ export function reducedMotion() {
   return systemMotion.matches || preferences.reduce;
 }
 
+export function transitionsEnabled() {
+  return preferences.effect !== 'none' && !reducedMotion();
+}
+
 function apply() {
   const root = document.documentElement;
   const { theme } = preferences;

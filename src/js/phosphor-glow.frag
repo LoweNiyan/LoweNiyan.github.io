@@ -4,6 +4,7 @@ uniform sampler2D emission;
 uniform float rangeScale;
 uniform float nearLevel;
 uniform float glowStrength;
+uniform vec2 patchOrigin;
 out vec4 color;
 
 // The mip pyramid contains area averages of actual RGB phosphor emission.
@@ -25,8 +26,9 @@ vec3 halo(vec4 light, float local) {
 }
 
 void main() {
-  vec2 uv = gl_FragCoord.xy / vec2(textureSize(emission, 0));
-  vec4 sample0 = texelFetch(emission, ivec2(gl_FragCoord.xy), 0);
+  vec2 coord = gl_FragCoord.xy - patchOrigin;
+  vec2 uv = coord / vec2(textureSize(emission, 0));
+  vec4 sample0 = texelFetch(emission, ivec2(coord), 0);
   vec3 core = sample0.rgb * rangeScale;
   vec3 flux = core;
   if (glowStrength > 0.) {

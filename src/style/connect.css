@@ -129,6 +129,12 @@
     animation: cloud-signal .42s 2.08s both;
   }
 }
+/* 门关上后仍在等资源，整段入场（含色带伪元素）停在第一帧。 */
+html:has(> .portal-intro) :is(contact-intro, contact-intro *, .weblog .signal-clouds),
+html:has(> .portal-intro) contact-intro *::before,
+html:has(> .portal-intro) contact-intro *::after {
+  animation-play-state: paused !important;
+}
 @keyframes cloud-signal {
   0%, 30% { opacity: 0; }
   12%, 49% { opacity: .85; }

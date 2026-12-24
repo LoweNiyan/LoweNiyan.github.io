@@ -20,7 +20,7 @@ function lettering(widths: number[]) {
         return letter === 'O' ? bowl + ' Z' : bowl;
       }
       case 'N':
-        return `M${left} 90 V23 H${left+4} L${right-4} 83 H${right} V16`;
+        return `M${left} 93 V23 H${left+4} L${right-4} 83 H${right} V13`;
       case 'E':
         return `M${right+7} 23 H${left} V83 H${right+7} M${left} 53 H${right+1}`;
       case 'T':
@@ -281,6 +281,17 @@ const finish = [.968, .982, .992, .998, 1].map(frame);
     connectedCallback() {
       const header = document.querySelector<HTMLElement>('.weblog header');
       if (!header) return;
+      // SVG 的 SMIL 时间轴独立于 CSS，揭幕时将字形动画同步回首帧。
+      const lettering = this.querySelector<SVGSVGElement>('svg.type');
+      const reveal = () => {
+        lettering?.setCurrentTime(0);
+        lettering?.unpauseAnimations();
+      };
+      if (document.querySelector('.portal-intro')) {
+        lettering?.pauseAnimations();
+        lettering?.setCurrentTime(0);
+        document.addEventListener('portal:reveal', reveal, { once: true });
+      }
       const measure = () => {
         const { left, top, width, height } = header.getBoundingClientRect();
         this.style.setProperty('--target-x', left + 'px');
@@ -293,6 +304,7 @@ const finish = [.968, .982, .992, .998, 1].map(frame);
       observer.observe(header);
       document.addEventListener('scroll', measure, true);
       this.cleanup = () => {
+        document.removeEventListener('portal:reveal', reveal);
         observer.disconnect();
         document.removeEventListener('scroll', measure, true);
       };
