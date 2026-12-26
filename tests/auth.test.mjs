@@ -13,7 +13,7 @@ function fixture(t) {
   db.exec(migration);
   db.exec(migration);
   // Minimal D1 adapter, including SQLite's numbered parameters.
-  const VIEWS_DB = {
+  const NYAN_WORK_DB = {
     prepare(sql) {
       const stmt = db.prepare(sql);
       return { bind(...args) {
@@ -28,7 +28,7 @@ function fixture(t) {
     batch: statements => statements.map(s => s.all()),
   };
   const otp = new TOTP({ secret: 'A'.repeat(32) });
-  const env = { VIEWS_DB, TOTP_SECRET: otp.secret.base32 };
+  const env = { NYAN_WORK_DB, TOTP_SECRET: otp.secret.base32 };
   const origin = 'https://nyan.work';
   let now = 1800000000000;
   t.mock.method(Date, 'now', () => now);

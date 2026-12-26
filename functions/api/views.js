@@ -5,16 +5,16 @@ const reply = (data, status = 200) => Response.json(data, {
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   const path = url.searchParams.get('path');
-  if (!env.VIEWS_DB) return reply(null, 503);
+  if (!env.NYAN_WORK_DB) return reply(null, 503);
   try {
     if (request.method === 'GET') {
       if (path) {
-        const row = await env.VIEWS_DB.prepare(
+        const row = await env.NYAN_WORK_DB.prepare(
           'SELECT views FROM article_views WHERE path = ?'
         ).bind(path).first();
         return reply({ [path]: row?.views ?? 0 });
       }
-      const { results } = await env.VIEWS_DB.prepare('SELECT path, views FROM article_views').all();
+      const { results } = await env.NYAN_WORK_DB.prepare('SELECT path, views FROM article_views').all();
       return reply(Object.fromEntries(results.map(row => [row.path, row.views])));
     }
     if (request.method !== 'POST') return reply(null, 405);
@@ -24,7 +24,7 @@ export async function onRequest({ request, env }) {
     const manifest = await env.ASSETS.fetch(new URL('/article-paths.json', url).href);
     if (!manifest.ok) return reply(null, 503);
     if (!(await manifest.json()).includes(path)) return reply(null, 404);
-    const row = await env.VIEWS_DB.prepare(
+    const row = await env.NYAN_WORK_DB.prepare(
       'INSERT INTO article_views (path, views) VALUES (?, 1) ' +
       'ON CONFLICT(path) DO UPDATE SET views = views + 1 RETURNING views'
     ).bind(path).first();

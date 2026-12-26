@@ -81,7 +81,7 @@ export async function onRequest({ request, env, params: { action } }) {
   if (request.method !== (read ? 'GET' : 'POST')) return reply(405);
   if (!read && (request.headers.get('Origin') !== url.origin ||
       request.headers.get('Content-Type') !== 'application/json')) return reply(403);
-  const db = env.VIEWS_DB;
+  const db = env.NYAN_WORK_DB;
   const secret = env.TOTP_SECRET;
   if (!db || !/^[A-Z2-7]{32}$/.test(secret || '')) return reply(503);
   const now = Math.floor(Date.now() / 1000);
