@@ -780,3 +780,38 @@ pre {
     padding: 7px;
   }
 }
+
+select {
+  background: #111;
+  border: 1px solid #363636;
+  color: white;
+  font: 15px/1.5 system-ui;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px;
+}
+.column-card {
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  padding: 20px 0;
+}
+.column-card span, #column-order li span { flex: 1; overflow-wrap: anywhere; }
+.column-card small, .column-card code { display: block; margin-top: 5px; }
+.column-card img { width: 20%; max-width: 128px; aspect-ratio: 3/2; object-fit: cover; }
+.column-form { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+.column-form h2, #column-order ol { margin: 0; padding: 0; }
+.column-form [role=alert] { color: var(--red); }
+#column-image img { max-height: 160px; max-width: 100%; }
+#column-order li {
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0;
+}
+#column-order li:hover { background: #191919; }
+@media (max-width: 620px) {
+  header { flex-wrap: wrap; }
+  #nav { order: 1; width: 100%; justify-content: space-between; }
+}

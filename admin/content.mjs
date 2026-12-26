@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import ts from 'typescript';
 import { parseDocument } from 'yaml';
+import { orderArticles } from '../src/utils/column-order.mjs';
 
 const blog = 'src/content/blog/',
   notes = 'src/content/notes.ts',
@@ -58,6 +59,8 @@ export function article(id) {
       date: pubDate,
       time,
       author,
+      column: doc.get('column') || '',
+      columnJoined: doc.get('columnJoined'),
       tags: tags.join(', '),
       image: path.basename(image),
       body: raw.slice(m[0].length),
@@ -95,10 +98,61 @@ function parseNotes() {
   });
   return { raw, arr, items, rev };
 }
-export function library() {
+const columnDir = 'src/content/columns/';
+export function columnFile(id) {
+  check(typeof id === 'string' && /^[a-z0-9][a-z0-9_-]{0,99}$/.test(id), '专栏编号无效');
+  return columnDir + id + '.json';
+}
+export function readColumn(id) {
+  const raw = read(columnFile(id));
+  return { ...JSON.parse(raw), id, rev: hash(raw) };
+}
+function columnList() {
+  return fs.readdirSync(safe(columnDir)).filter(f => f.endsWith('.json'))
+    .map(f => readColumn(f.slice(0, -5)));
+}
+function members(column, posts) {
+  return orderArticles(column, posts.filter(p => p.kind === 'post' && p.column === column.id)
+    .map(p => ({
+      key: p.columnJoined || p.id.replace(/\.mdx?$/, ''),
+      title: p.title || p.id, draft: p.draft, date: p.date + 'T' + (p.time || '00:00'),
+    })));
+}
+export function saveColumn(data) {
+  const id = data.id || randomUUID().replaceAll('-', '').slice(0, 12);
+  const file = columnFile(id);
+  const name = data.name.trim();
+  check(name, '请填写专栏名称');
+  check(!columnList().some(c => c.id !== id && c.name === name), '已有同名专栏');
+  check(['asc', 'desc', 'manual'].includes(data.sort));
+  if (data.image) picture(data.image);
+  let order = [];
+  if (data.id) {
+    const current = readColumn(id);
+    check(current.rev === data.rev, '专栏已改变，请刷新');
+    order = current.order;
+    if (data.sort === 'manual') {
+      const keys = members(current, posts()).map(p => p.key);
+      const requested = new Set(data.order);
+      check(Array.isArray(data.order) && keys.length === data.order.length &&
+        keys.every(key => requested.has(key)), '文章列表已改变，请刷新');
+      order = data.order;
+    }
+  }
+  const raw = JSON.stringify({ name, summary: data.summary.trim(), image: data.image || '',
+    sort: data.sort, order }, null, 2) + '\n';
+  if (data.id) replace(file, raw);
+  else fs.writeFileSync(file, raw, { flag: 'wx' });
+  return readColumn(id);
+}
+function posts() {
   const files = fs.readdirSync(safe(blog), { recursive: true }).filter((f) => /\.mdx?$/.test(f));
-  const items = [...files.map((f) => article(f.replaceAll('\\', '/')).item), ...parseNotes().items];
+  return files.map((f) => article(f.replaceAll('\\', '/')).item);
+}
+export function library() {
+  const items = [...posts(), ...parseNotes().items];
   return {
+    columns: columnList().map(c => ({ ...c, members: members(c, items) })),
     items: items.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)),
     local: localDrafts(),
     images: fs.readdirSync(safe(images)).filter((f) => /\.(png|jpe?g|gif|webp)$/.test(f)),
@@ -188,7 +242,7 @@ export function save(d, remove = false) {
     check(!rename || (current.item.draft && !d.id.includes('/')), '已发布文章的网址名不能修改');
     doc = current.doc;
     if (!current.item.draft && !d.draft) {
-      const fields = ['title', 'summary', 'date', 'time', 'author', 'tags', 'image', 'body'];
+      const fields = ['title', 'summary', 'date', 'time', 'author', 'tags', 'image', 'body', 'column'];
       const normalized = (s) => (s ?? '').replace(/\r\n?/g, '\n');
       if (!fields.some((key) => normalized(current.item[key]) !== normalized(d[key]))) return current.item;
       const now = new Date();
@@ -203,10 +257,15 @@ export function save(d, remove = false) {
     );
   }
   check(d.draft || (d.title?.trim() && d.summary?.trim()), '请填写标题和摘要');
+  if (d.column) {
+    readColumn(d.column);
+    if (doc.get('column') !== d.column) doc.set('columnJoined', Date.now() + '-' + randomUUID().slice(0, 8));
+  } else doc.delete('columnJoined');
   doc.set('draft', d.draft === true);
   doc.set('title', d.title || '');
   doc.set('summary', d.summary || '');
   const props = {
+    column: d.column,
     pubDate: d.date,
     time: d.time,
     author: d.author,

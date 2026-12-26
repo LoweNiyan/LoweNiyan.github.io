@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import fs from 'node:fs';
-import { article, check, hash, localDraft, save } from './content.mjs';
+import { article, check, hash, localDraft, save, columnFile, readColumn, picture } from './content.mjs';
 import { marked } from 'marked';
 
 const run = promisify(execFile);
@@ -208,6 +208,15 @@ export async function syncPost({ post, head, draft }) {
   check(post.kind === 'post' && typeof draft === 'boolean');
   const before = await checkPostHead(head);
   const assets = postImages(post);
+  if (post.column) {
+    const file = columnFile(post.column);
+    const column = readColumn(post.column);
+    // Existing column edits are published separately from a post's cloud draft.
+    if (!(await git('ls-tree', '--name-only', 'HEAD', '--', file)).trim()) {
+      assets.push(file);
+      if (column.image) assets.push(picture(column.image));
+    }
+  }
   const item = save({ ...post, draft });
   try {
     const state = await status();

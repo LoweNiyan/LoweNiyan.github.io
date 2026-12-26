@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { build as bundle } from 'esbuild';
-import { library, save, picture, upload, check, safe, hash, localDraft } from './content.mjs';
+import { library, save, picture, upload, check, safe, hash, localDraft, saveColumn } from './content.mjs';
 import { status, diff, change, build, syncPost, deletePost } from './git.mjs';
 
 const host = '127.0.0.1:' + Number(process.env.ADMIN_PORT || 3000);
@@ -157,6 +157,7 @@ const api = {
   },
   reveal,
   library,
+  saveColumn,
   status: (data) => {
     if (!data.refresh) return status(data);
     checkingRemote ??= status({ refresh: true, history: true }).finally(() => {
@@ -190,7 +191,7 @@ const server = http
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     );
     try {
       check(req.headers.host === host, 'Host 不匹配');

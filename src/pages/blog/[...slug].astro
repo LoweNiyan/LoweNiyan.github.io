@@ -1,22 +1,24 @@
 ---
 import { type CollectionEntry, render } from 'astro:content';
 import { publishedPosts } from '../../utils/posts';
+import { columnsFor, type Column } from '../../utils/columns';
 import BlogPost from '../../layouts/BlogPost.astro';
 
 export async function getStaticPaths() {
   const posts = await publishedPosts();
+  const columns = columnsFor(posts);
   return posts.map((post) => ({
     params: { slug: post.id },
-    props: post,
+    props: { post, collection: columns.get(post.data.column ?? '') },
   }));
 }
 
-type Props = CollectionEntry<'blog'>;
+interface Props { post: CollectionEntry<'blog'>; collection?: Column }
 
-const post = Astro.props;
+const { post, collection } = Astro.props;
 const { Content } = await render(post);
 ---
 
-<BlogPost {...post.data} slug={post.id}>
+<BlogPost {...post.data} slug={post.id} collection={collection}>
   <Content />
 </BlogPost>

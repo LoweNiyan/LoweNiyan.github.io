@@ -100,6 +100,7 @@ let page = 'home',
   filter = 'all',
   query = '',
   items = [],
+  columns = [],
   local = [],
   images = [],
   git,
@@ -181,6 +182,7 @@ async function updatePreview(action = 'previewStatus') {
 function nav() {
   $('#nav').innerHTML = [
     ['home', '内容', 'Files'],
+    ['columns', '专栏', 'List'],
     ['assets', '图库', 'Image'],
     ['git', 'Git', 'GitBranch'],
   ]
@@ -195,6 +197,7 @@ async function go(where) {
   }
   const data = await api('library');
   items = data.items;
+  columns = data.columns;
   local = data.local;
   images = data.images;
   git = await api('status', { history: where === 'git' });
@@ -208,6 +211,7 @@ async function go(where) {
     home();
     refreshViews();
   }
+  if (page === 'columns') columnPage();
   if (page === 'assets') gallery();
   if (page === 'git') repository();
   decorate();
@@ -337,16 +341,8 @@ function useImage(f) {
 }
 async function upload(file, mode) {
   if (!file) return;
-  if (file.size > 11 * 1024 * 1024) throw Error('图片不能超过 11 MB');
   const target = draftKey;
-  const data = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-  const { file: name } = await api('upload', { name: file.name, data });
-  if (!images.includes(name)) images.unshift(name);
+  const name = await uploadImage(file);
   if (page !== 'edit' || target !== draftKey) {
     if (page === 'assets') {
       gallery();
@@ -358,6 +354,129 @@ async function upload(file, mode) {
     useImage(name);
   }
 }
+async function uploadImage(file) {
+  if (file.size > 11 * 1024 * 1024) throw Error('图片不能超过 11 MB');
+  const data = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  const { file: name } = await api('upload', { name: file.name, data });
+  if (!images.includes(name)) images.unshift(name);
+  return name;
+}
+function columnOptions(selected) {
+  const missing = selected && !columns.some(c => c.id === selected);
+  return '<option value="">不加入专栏</option>' +
+    (missing ? `<option selected value="${esc(selected)}">原专栏已不存在，请重新选择</option>` : '') +
+    columns.map(c => `<option value="${esc(c.id)}" ${c.id === selected ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+}
+const sortNames = { asc: '发布从早到晚', desc: '发布从晚到早', manual: '手动排序' };
+function columnPage() {
+  main.innerHTML = `<div class="bar"><h1>专栏 <span>${columns.length}</span></h1>
+    ${btn('column', '新建专栏', 'Plus', 'primary push')}</div>
+    <p>新专栏会随文章或云草稿同步。单独修改专栏后，请在 Git 页提交专栏文件和新增封面。</p>
+    ${columns.map((c,i) => {
+      const count = c.members.filter(p => !p.draft).length;
+      return `<button class="column-card" data-do="column:${i}">${image(c.image)}
+        <span>${esc(c.name)}<small>${count ? count + ' 篇已发布' : '空专栏 · 已隐藏'} · ${sortNames[c.sort]}</small>
+        <code>src/content/columns/${esc(c.id)}.json</code></span>${icon('ChevronRight')}</button>`;
+    }).join('') || '<h2>还没有专栏</h2>'}`;
+}
+
+function columnDialog(c) {
+  const index = columns.indexOf(c);
+  modal(`<div class="column-form">
+    <h2>${c ? '编辑' : '新建'}专栏</h2>
+    <label>名称<input id="column-name" required value="${esc(c?.name)}"></label>
+    <label>简介（可选）<textarea id="column-summary" rows="3">${esc(c?.summary)}</textarea></label>
+    <label>封面<select id="column-cover"><option value="">无封面</option>
+      ${images.map(f => `<option ${c?.image === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label>
+    <div id="column-image">${image(c?.image)}</div>
+    <label>上传新封面<input id="column-upload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+    <label>文章顺序<select id="column-sort">${Object.entries(sortNames).map(([key,label]) =>
+      `<option value="${key}" ${c?.sort === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+    <div id="column-order"><small>拖动文章或使用上下按钮调整。新文章排在末尾。</small>
+    <ol>${(c?.members || []).map(p => `<li draggable="true" data-key="${esc(p.key)}">
+      <span>${p.draft ? '〔草稿〕' : ''}${esc(p.title)}</span>
+      <button type="button" aria-label="上移">↑</button><button type="button" aria-label="下移">↓</button></li>`).join('')}</ol></div>
+    <p role="alert"></p>
+    ${btn('saveColumn:' + index, page === 'edit' ? '创建并选用' : '保存到工作区', 'Save', 'primary')}
+  </div>`);
+  const sort = $('#column-sort');
+  const list = $('#column-order ol');
+  sort.onchange = () => { $('#column-order').hidden = sort.value !== 'manual'; };
+  sort.onchange();
+  const cover = $('#column-cover');
+  const input = $('#column-upload');
+  cover.onchange = () => {
+    input.value = '';
+    $('#column-image').innerHTML = image(cover.value);
+  };
+  let previewURL;
+  const release = () => { if (previewURL) URL.revokeObjectURL(previewURL); };
+  dialog.addEventListener('close', release, { once:true });
+  input.onchange = () => {
+    release();
+    if (!input.files.length) return cover.onchange();
+    previewURL = URL.createObjectURL(input.files[0]);
+    $('#column-image').innerHTML = `<img alt="" src="${previewURL}">`;
+  };
+  let dragged;
+  for (const row of list.children) {
+    row.ondragstart = e => {
+      dragged = row;
+      e.dataTransfer.setData('text/plain', row.dataset.key);
+    };
+    row.ondragend = () => { dragged = null; };
+    row.ondragover = e => e.preventDefault();
+    row.ondrop = e => {
+      e.preventDefault();
+      if (!dragged || dragged === row) return;
+      const rect = row.getBoundingClientRect();
+      if (e.clientY < rect.top + rect.height / 2) row.before(dragged);
+      else row.after(dragged);
+    };
+    row.querySelector('button').onclick = e => {
+      row.previousElementSibling?.before(row);
+      e.target.focus();
+    };
+    row.lastElementChild.onclick = e => {
+      row.nextElementSibling?.after(row);
+      e.target.focus();
+    };
+  }
+  $('#column-name').focus();
+}
+
+async function submitColumn(c) {
+  const form = $('.column-form');
+  if (!$('#column-name').reportValidity()) return;
+  form.inert = true;
+  try {
+    const file = $('#column-upload').files[0];
+    const data = {
+      id:c?.id, rev:c?.rev, name:$('#column-name').value, summary:$('#column-summary').value,
+      sort:$('#column-sort').value, order:Array.from(form.querySelectorAll('li'), li => li.dataset.key),
+      image:file ? await uploadImage(file) : $('#column-cover').value,
+    };
+    const saved = await api('saveColumn', data);
+    dialog.close();
+    if (page === 'edit') {
+      columns.push(saved);
+      $('[name=column]').innerHTML = columnOptions(saved.id);
+      changed();
+    } else await go('columns');
+    notify('专栏已保存到工作区');
+  } catch (e) {
+    if (!dialog.open) throw e;
+    form.querySelector('[role=alert]').textContent = e.message;
+  } finally {
+    form.inert = false;
+  }
+}
+
 function field(key, label, type = 'text', placeholder = '') {
   return `<label>${label}<input name="${key}" type="${type}" placeholder="${placeholder}" value="${esc(editing[key])}" ${key === 'slug' && editing.id && (!editing.draft || editing.id.includes('/')) ? 'disabled' : ''}></label>`;
 }
@@ -417,6 +536,7 @@ function edit(d, key) {
  <div class="panes"><div id="md"></div><article hidden></article></div><small id="count"></small></div>
  <aside>${d.id != null ? '<code class="source">' + esc(post ? 'src/content/blog/' + d.id : 'src/content/notes.ts') + '</code>' + folder('current', '在文件资源管理器中打开') : '<code class="source">' + (post ? 'src/content/blog/' : 'src/content/notes.ts') + '</code>'}
  ${post ? field('slug', '网址名', 'text', 'my-first-post') + '<label>摘要<textarea rows="3" name="summary">' + esc(d.summary) + '</textarea></label>' + field('tags', '标签', 'text', '用逗号分隔') + field('author', '作者') : ''}
+ ${post ? '<div><label>专栏<select name="column">' + columnOptions(editing.column) + '</select></label>' + btn('column', '新建专栏', 'Plus') + '</div>' : ''}
  <div class="dates">${field('date', '日期', 'date') + field('time', '时间', 'time')}</div>
  <label>${post ? '封面' : '配图'}</label><div id="cover"></div>
  <p>${post ? '本地暂存仅保留在这台电脑。云草稿会推送至公开仓库，网站不展示正文。' : '保存到工作区后，在 Git 中提交和推送。'}</p>
@@ -471,6 +591,7 @@ function snapshot() {
     d.slug,
     d.summary,
     d.tags,
+    d.column,
     d.author,
     d.date,
     d.time,
@@ -678,6 +799,7 @@ async function savePost(op) {
     ) {
       return notify('文章没有改动');
     }
+    if (post.column && !columns.some(c => c.id === post.column)) throw Error('原专栏已不存在，请重新选择');
     const state = await api('status');
     const lines = [
       live
@@ -688,7 +810,7 @@ async function savePost(op) {
           ? '保存至公开仓库的云草稿并退出编辑？'
           : '保存并发布到 nyan.work，退出编辑？',
     ];
-    lines.push('将提交文章和引用的本地图片，推送到 origin/main。仓库中的源码和图片公开可见。');
+    lines.push('将提交文章、引用的本地图片及新专栏资料和封面，推送到 origin/main。仓库中的源码和图片公开可见。');
     if (state.ahead) lines.push('同时推送之前的 ' + state.ahead + ' 个本地提交。');
     if (!confirm(lines.join('\n'))) return;
     $('#saved').textContent = '正在检查、构建并推送…';
@@ -728,7 +850,7 @@ async function action(act) {
     const file = k === 'git' ? git.files[index].path : images[index];
     return api('reveal', { kind: k, file });
   }
-  if (['home', 'git', 'assets'].includes(op)) {
+  if (['home', 'git', 'assets', 'columns'].includes(op)) {
     if (hasChanges() && !confirm('确定退出编辑？浏览器会保留已有的自动备份。')) return;
     return go(op);
   }
@@ -737,6 +859,8 @@ async function action(act) {
     return go(page);
   }
   if (op === 'close') dialog.close();
+  if (op === 'column') return columnDialog(columns[k]);
+  if (op === 'saveColumn') return submitColumn(columns[k]);
   if (op === 'filter') {
     filter = k;
     home();

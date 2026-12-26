@@ -1,0 +1,76 @@
+---
+import { Image } from 'astro:assets';
+import BaseHead from '../../components/BaseHead.astro';
+import MiniNav from '../../components/MiniNav.astro';
+import ArticleTheme from '../../components/ArticleTheme.astro';
+import { columnsFor, type Column } from '../../utils/columns';
+import { publishedPosts } from '../../utils/posts';
+import { resolveImageMeta } from '../../utils/images';
+import '../../style/article-light.css';
+
+export async function getStaticPaths() {
+  return Array.from(columnsFor(await publishedPosts()).values(), column => ({
+    params: { id: column.id }, props: { column },
+  }));
+}
+interface Props { column: Column }
+const { name, summary, image, articles } = Astro.props.column;
+const cover = resolveImageMeta('src/assets/img/' + image);
+const latest = articles.reduce((last, a) => a.updated > last ? a.updated : last, '');
+---
+<html lang="zh-CN" data-article>
+  <head>
+    <ArticleTheme />
+    <BaseHead title={name + ' · 专栏 - nyan.work'} description={summary || name} image={cover} />
+    <script src="../../js/views.js"></script>
+  </head>
+  <body>
+    <MiniNav breadcrumb={[{label:'主页', url:'/'}, {label:'专栏 · ' + name}]}>
+      <main class="collection">
+        {cover && <Image src={cover} alt="" loading="eager" />}
+        <div class="eyebrow">专栏 / COLLECTION</div>
+        <h1>{name}</h1>
+        {summary && <p>{summary}</p>}
+        <div class="stats">
+          共 {articles.length} 篇 · 最近更新 <time>{latest}</time>
+          <span hidden data-column-total></span>
+        </div>
+        <ol>
+          {articles.map((article, i) => (
+            <li><a href={'/blog/' + article.id} data-column-path={'/blog/' + article.id}>
+              <span>{String(i+1).padStart(2,'0')}</span>
+              <strong>{article.title}</strong>
+              <time>{article.date.slice(0,10)}</time>
+            </a></li>
+          ))}
+        </ol>
+      </main>
+    </MiniNav>
+  </body>
+</html>
+<style>
+  body { display:block; height:auto; overflow-y:auto; background:black; }
+  .collection {
+    --text:#ddd; --dim:#999; --hot:#ff5576;
+    color:var(--text);
+    font: 19px/1.45 var(--font-pixel-dos), var(--font-pixel-7), monospace;
+    max-width: 760px; margin:auto; padding:64px clamp(18px,5vw,36px) 100px;
+    overflow-wrap:anywhere;
+  }
+  :global(html[data-theme=light]) .collection { --text:var(--ink); --dim:var(--muted); --hot:var(--accent); }
+  img { width:100%; height:auto; max-height:320px; object-fit:cover; margin-bottom:26px; }
+  .eyebrow, a span { color:var(--hot); font-size:16px; }
+  h1 { font-size:clamp(32px,6vw,46px); margin:8px 0; line-height:1.2; }
+  p { font:16px/1.8 var(--font-opposans),sans-serif; white-space:pre-line; margin:16px 0; }
+  .stats, time { color:var(--dim); font-size:15px; }
+  time { font-size:13px; }
+  ol { margin:32px 0; padding:0; list-style:none; border-top:1px solid #8886; }
+  a { display:grid; grid-template-columns: 3ch 1fr auto; gap:12px; align-items:baseline;
+    color:inherit; padding:18px 0; border-bottom:1px dashed #8886; }
+  strong { font-weight:400; }
+  a:is(:hover,:focus-visible) { color:var(--hot); background:#ff284f0d; }
+  @media(max-width:520px) {
+    a { grid-template-columns:3ch 1fr; row-gap:4px; }
+    a time { grid-column:2; }
+  }
+</style>

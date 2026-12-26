@@ -1,0 +1,36 @@
+---
+import type { Column } from '../utils/columns';
+interface Props { column: Column; slug: string }
+const { column, slug } = Astro.props;
+const list = column.articles;
+const index = list.findIndex(post => post.id === slug);
+const prev = list[index - 1];
+const next = list[index + 1];
+---
+<nav class="column-nav" aria-label="专栏阅读导航">
+  <a class="directory" href={'/column/' + column.id}>
+    <span>专栏 · {column.name}</span>
+    <span>{index + 1} / {list.length}　查看全部</span>
+  </a>
+  {prev && <a href={'/blog/' + prev.id} rel="prev"><small>← 上一篇</small>{prev.title}</a>}
+  {next && <a href={'/blog/' + next.id} rel="next"><small>下一篇 →</small>{next.title}</a>}
+</nav>
+<style>
+  .column-nav {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 16px 24px;
+    padding: 22px 0;
+    margin-bottom: 42px;
+    border-block: 1px solid #8885;
+    font: 19px/1.4 var(--pixel-font);
+  }
+  .column-nav a { color: #ddd; }
+  .directory { grid-column: 1/-1; display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; }
+  .directory span:last-child, small { display:block; color:#999; font-size:16px; }
+  [rel=next] { grid-column:2; text-align:right; }
+  :global(html[data-theme=light]) .column-nav a { color:var(--ink); }
+  :global(html[data-theme=light]) .column-nav :is(small,span:last-child) { color:var(--muted); }
+  .column-nav a:is(:hover,:focus-visible), .column-nav .directory span:first-child { color:#ff5576; }
+  :global(html[data-theme=light]) .column-nav :is(a:hover,a:focus-visible,.directory span:first-child) { color:var(--accent); }
+</style>
