@@ -1,6 +1,7 @@
 ---
 import '../style/normalize.css';
 import '../style/style.css';
+import '../style/terminal.css';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import testImage from '../assets/img/test_image.jpg';
 import MiniNav from '../components/MiniNav.astro';
@@ -20,6 +21,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <LoadingBar />
+    <script src="../js/terminal.js"></script>
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link
       rel="alternate"

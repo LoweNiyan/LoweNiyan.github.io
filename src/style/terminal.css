@@ -1,0 +1,142 @@
+#site-terminal {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: auto;
+  overflow: clip;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font: 20px/1.4 var(--font-pixel-dos), var(--font-pixel-7), monospace;
+  letter-spacing: normal;
+  text-shadow: none;
+  color-scheme: dark;
+  cursor: text;
+}
+
+#site-terminal[open] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  interpolate-size: allow-keywords;
+}
+
+@media (max-width: 480px) {
+  #site-terminal { font-size: 18px; }
+}
+
+#site-terminal::backdrop {
+  background: transparent;
+  cursor: default;
+}
+
+/* Keep the input and scrollback anchored as the dialog grows above them. */
+#site-terminal .terminal-panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: 40vh;
+  max-height: 40dvh;
+  background: #000;
+  padding: 12px clamp(12px, 2vw, 32px) max(12px, env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+
+/* Anchor the scroll origin at the bottom without reversing the log's reading order. */
+#site-terminal .terminal-history {
+  display: flex;
+  flex-direction: column-reverse;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#site-terminal .terminal-history::-webkit-scrollbar-track,
+#site-terminal .terminal-history::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+#site-terminal .terminal-history::-webkit-scrollbar-thumb {
+  background: #fff;
+  border-radius: 0;
+}
+
+@supports not selector(::-webkit-scrollbar-thumb) {
+  #site-terminal .terminal-history { scrollbar-color: #fff transparent; }
+}
+
+#site-terminal [role="log"] { flex: none; }
+
+#site-terminal [role="log"],
+#site-terminal .terminal-prompt { white-space: pre-wrap; }
+
+#site-terminal .terminal-line {
+  /* The first flex item in the reversed scroller sits below the log. */
+  order: -1;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+}
+
+#site-terminal .terminal-prompt span:first-child { color: #80ed79; }
+#site-terminal .terminal-prompt span:last-child { color: #72adff; }
+
+#site-terminal .terminal-field {
+  flex: 1 1 6ch;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+#site-terminal input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0 1ch 0 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+#site-terminal input + span {
+  display: none;
+  position: absolute;
+  inset: 0 auto auto 0;
+  white-space: pre;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#site-terminal input.at-end:focus { caret-color: transparent; }
+#site-terminal input.at-end:focus + span { display: block; }
+#site-terminal input + span::after {
+  content: "";
+  visibility: visible;
+  display: inline-block;
+  width: 1ch;
+  height: 1em;
+  /* Center the block on DOS capitals and digits, above the font's full descent. */
+  vertical-align: -0.1em;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion]) #site-terminal[open] {
+    animation: terminal-rise 180ms ease-out;
+  }
+  html:not([data-reduce-motion]) #site-terminal input + span::after {
+    animation: terminal-blink 1s steps(1) infinite;
+  }
+}
+
+@keyframes terminal-rise { from { height: 0; } }
+@keyframes terminal-blink { 50% { opacity: 0; } }

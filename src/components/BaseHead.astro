@@ -1,6 +1,7 @@
 ---
 import '../style/normalize.css';
 import '../style/style.css';
+import '../style/terminal.css';
 import '../style/crt.css';
 import '../style/portal-intro.css';
 import type { ImageMetadata } from 'astro';
@@ -26,6 +27,7 @@ const { title, description, image = FallbackImage } = Astro.props;
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <LoadingBar />
+<script src="../js/terminal.js"></script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="sitemap" href="/sitemap-index.xml" />
 <link
