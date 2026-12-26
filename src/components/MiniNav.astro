@@ -1,6 +1,8 @@
 ---
 import '../style/nav-light.css';
 import NavSettings from './NavSettings.astro';
+import avatar from '../assets/img/bili-avatar.jpg';
+import { Image } from 'astro:assets';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 interface Props {
@@ -89,6 +91,10 @@ const navItems = [
         </ul>
       </div>
       <NavSettings />
+      <div id="nav-admin" hidden>
+        <Image src={avatar} alt="" width={44} height={44} />
+        <div><span>洛濔</span><small>管理员</small></div>
+      </div>
       <footer class="nav-sidebar-footer">
         <span>© {new Date().getFullYear()} <span class="nav-sidebar-author">洛濔</span></span>
         <span class="nav-sidebar-domain" translate="no" title={Astro.props.siteName ?? SITE_DESCRIPTION}>{Astro.props.siteName ?? SITE_TITLE}</span>
@@ -300,6 +306,25 @@ const navItems = [
     font-display: swap;
   }
 
+  #nav-admin:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 28px;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule, #282828);
+    font: 18px/1.35 var(--pixel-font);
+    color: var(--ink, white);
+  }
+  #nav-admin span {
+    font-family: "Nyan Pixel", var(--pixel-font);
+    font-weight: 700;
+  }
+  #nav-admin small {
+    display: block;
+    font-size: 14px;
+    color: var(--accent, #ff608c);
+  }
   .nav-sidebar-footer {
     margin: 0 28px;
     padding: 16px 0 max(24px, env(safe-area-inset-bottom));
@@ -409,6 +434,7 @@ const navItems = [
     ));
 
     function open() {
+      document.dispatchEvent(new Event('sidebar:open'));
       previousOverflow = document.body.style.overflow;
       sidebar.inert = false;
       toggle.setAttribute('aria-expanded', 'true');

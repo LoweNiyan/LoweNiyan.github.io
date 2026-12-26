@@ -1,5 +1,6 @@
 import { navigate } from 'astro:transitions/client';
 import { redirects } from '../redirects.mjs';
+import { setupSession } from './admin-session.js';
 
 // Keep the detached dialog (including scrollback and draft) across ClientRouter swaps.
 const terminal = document.createElement('dialog');
@@ -28,6 +29,12 @@ const commands = [];
 let historyIndex = 0;
 let draft = '';
 let pendingPage;
+const session = setupSession(prompt, message => {
+  const line = document.createElement('div');
+  line.textContent = message;
+  log.append(line);
+  scrollToLatest();
+});
 
 function scrollToLatest() {
   historyView.scrollTop = 0;
@@ -114,6 +121,7 @@ function submit() {
   input.value = '';
   updateCursor();
   scrollToLatest();
+  if (session.command(command)) return;
   if (command.startsWith('/')) openPage(command);
   else if (command) reportError(command.split(/\s+/, 1)[0], 'command not found');
 }
@@ -146,6 +154,10 @@ window.addEventListener('keydown', event => {
     && event.key.toLowerCase() === 'k';
   if (!terminal.open && !toggle) return;
   event.stopImmediatePropagation();
+  if (session.modal) {
+    if (toggle) event.preventDefault();
+    return;
+  }
   if (event.isComposing || event.keyCode === 229) return;
   if (toggle || event.key === 'Escape') {
     event.preventDefault();
