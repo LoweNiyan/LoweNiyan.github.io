@@ -1,14 +1,13 @@
-import '../style/auth.css';
+import { reducedMotion } from './preferences.js';
 
 const dialog = document.createElement('dialog');
 dialog.id = 'nyan-auth';
 dialog.setAttribute('aria-labelledby', 'auth-title');
 dialog.innerHTML = `
   <h2 id="auth-title">Authentication</h2>
-  <label for="auth-otp">Enter your TOTP code</label>
   <div class="auth-digits">
-    <input id="auth-otp" type="password" inputmode="numeric" autocomplete="one-time-code"
-      aria-describedby="auth-status" autofocus>
+    <input id="auth-otp" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false"
+      aria-label="TOTP code" aria-describedby="auth-status" autofocus>
     ${'<span aria-hidden="true"></span>'.repeat(6)}
   </div>
   <div id="auth-status" role="status"></div>
@@ -44,7 +43,14 @@ export function setupSession(prompt, print) {
     prompt.firstElementChild.textContent = active ? 'root@nyan.work' : 'guest@nyan.work';
     prompt.lastChild.textContent = active ? '# ' : '$ ';
     const profile = document.getElementById('nav-admin');
-    if (profile) profile.hidden = !active;
+    if (!profile) return;
+    const button = profile.querySelector('#nav-logout');
+    if (!active && document.activeElement === button) {
+      document.getElementById('nav-toggle')?.focus({ preventScroll: true });
+    }
+    profile.hidden = !active;
+    button.onclick = () => logout(false, button);
+    if (!active) button.textContent = '登出';
   }
 
   async function refresh(renew = false) {
@@ -59,7 +65,8 @@ export function setupSession(prompt, print) {
   }
 
   function activity(event) {
-    if (!event.isTrusted || !authenticated || document.hidden || busy || Date.now() < nextRenew) return;
+    if (!event.isTrusted || !authenticated || document.hidden || busy || Date.now() < nextRenew ||
+        event.target?.id === 'nav-logout') return;
     nextRenew = Date.now() + 60000;
     refresh(true);
   }
@@ -76,28 +83,60 @@ export function setupSession(prompt, print) {
   document.addEventListener('astro:after-swap', check);
   check();
 
+  let shuffleFrame;
+  let lastTick = -1;
+  function shuffleDigits(now) {
+    shuffleFrame = requestAnimationFrame(shuffleDigits);
+    const tick = Math.floor(now * 24 / 1000);
+    if (tick === lastTick) return;
+    lastTick = tick;
+    for (let i = otp.value.length; i < cells.length; i++) {
+      const cell = cells[i];
+      const previous = Number(cell.dataset.random ?? 0);
+      cell.dataset.random = (previous + 1 + Math.floor(Math.random() * 9)) % 10;
+    }
+  }
+
   function draw() {
+    cancelAnimationFrame(shuffleFrame);
+    const shuffle = dialog.open && !document.hidden && !otp.disabled && !otp.readOnly &&
+      otp.value.length < cells.length && !reducedMotion();
     const index = Math.min(otp.selectionStart ?? 0, 5);
     cells.forEach((cell, i) => {
-      cell.textContent = i < otp.value.length ? '●' : '';
+      const digit = otp.value[i] ?? '';
+      cell.dataset.digit = digit;
+      cell.style.setProperty('--index', i);
+      if (!shuffle || digit) cell.removeAttribute('data-random');
       cell.classList.toggle('current', i === index);
     });
+    if (shuffle) shuffleFrame = requestAnimationFrame(shuffleDigits);
+  }
+  document.addEventListener('motionchange', draw);
+  document.addEventListener('visibilitychange', draw);
+
+  let errorTimer;
+  function clearResult() {
+    clearTimeout(errorTimer);
+    delete dialog.dataset.result;
   }
 
   function close() {
     clearInterval(countdown);
     otp.value = '';
-    draw();
     dialog.close();
+    clearResult();
+    draw();
     dialog.remove();
   }
 
   function cooldown() {
     const seconds = Math.ceil((deadline - Date.now()) / 1000);
     otp.disabled = seconds > 0;
+    draw();
     status.textContent = seconds > 0 ? `Retry in ${seconds}s` : '';
     if (seconds <= 0) {
       clearInterval(countdown);
+      clearResult();
       otp.focus();
     }
   }
@@ -108,24 +147,36 @@ export function setupSession(prompt, print) {
     otp.readOnly = cancel.disabled = true;
     status.textContent = 'Verifying...';
     const result = await api('login', { code }).catch(() => ({}));
-    busy = false;
-    otp.readOnly = cancel.disabled = false;
     otp.value = '';
-    draw();
     if (result.authenticated) {
       render(true);
       channel?.postMessage('changed');
       if (dialog.open) {
-        close();
-        print('Authentication successful.');
+        dialog.dataset.result = 'success';
+        status.textContent = 'Verified';
+        draw();
+        await new Promise(resolve => setTimeout(resolve, reducedMotion() ? 650 : 1100));
+        if (dialog.open) {
+          close();
+          print('Authentication successful.');
+        }
       }
-    } else if (result.status === 429) {
+    }
+    busy = false;
+    otp.readOnly = cancel.disabled = false;
+    if (result.authenticated) return;
+    if (dialog.open) {
+      dialog.dataset.result = 'error';
+      errorTimer = setTimeout(clearResult, 350);
+    }
+    if (result.status === 429) {
       deadline = Date.now() + result.retryAfter * 1000;
       if (dialog.open) {
         cooldown();
         countdown = setInterval(cooldown, 1000);
       }
     } else {
+      draw();
       status.textContent = result.status === 401 ? 'Invalid or expired code.' : 'Authentication unavailable.';
       if (dialog.open) otp.focus();
     }
@@ -134,6 +185,7 @@ export function setupSession(prompt, print) {
   // One native control keeps mobile autofill, paste and backspace consistent across all six cells.
   otp.addEventListener('input', () => {
     if (busy) return;
+    clearResult();
     const digits = otp.value.replace(/\D/g, '');
     if (digits.length > 6) {
       otp.value = '';
@@ -159,18 +211,25 @@ export function setupSession(prompt, print) {
   cancel.addEventListener('click', close);
   document.addEventListener('astro:before-swap', close);
 
-  async function logout(all) {
+  async function logout(all, button) {
+    if (busy) return;
     busy = true;
     version++;
+    if (button) {
+      button.setAttribute('aria-disabled', 'true');
+      button.textContent = '登出中';
+    }
     try {
       const result = await api('logout', { all });
       if (result.authenticated !== false) throw new Error();
       render(false);
       channel?.postMessage('changed');
-      print(result.status === 401 ? 'Session expired. Sign in to log out all devices.' : 'logout');
+      if (!button) print(result.status === 401 ? 'Session expired. Sign in to log out all devices.' : 'logout');
     } catch {
-      print('Logout failed. Please retry.');
+      if (button) button.textContent = '重试登出';
+      else print('Logout failed. Please retry.');
     } finally {
+      button?.removeAttribute('aria-disabled');
       busy = false;
     }
   }
@@ -185,7 +244,6 @@ export function setupSession(prompt, print) {
         else {
           document.body.append(dialog);
           dialog.showModal();
-          draw();
           cooldown();
           if (otp.disabled) countdown = setInterval(cooldown, 1000);
         }

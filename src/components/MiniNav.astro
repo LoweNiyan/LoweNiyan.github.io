@@ -94,6 +94,7 @@ const navItems = [
       <div id="nav-admin" hidden>
         <Image src={avatar} alt="" width={44} height={44} />
         <div><span>洛濔</span><small>管理员</small></div>
+        <button id="nav-logout" type="button" title="退出当前浏览器" aria-live="polite">登出</button>
       </div>
       <footer class="nav-sidebar-footer">
         <span>© {new Date().getFullYear()} <span class="nav-sidebar-author">洛濔</span></span>
@@ -325,6 +326,21 @@ const navItems = [
     font-size: 14px;
     color: var(--accent, #ff608c);
   }
+  #nav-logout {
+    margin-left: auto;
+    padding: 0 12px;
+    min-height: 36px;
+    background: transparent;
+    color: var(--accent, #ff608c);
+    border: 1px solid currentColor;
+    font: 16px/1 var(--pixel-font);
+    cursor: pointer;
+  }
+  #nav-logout:is(:hover, :focus-visible) {
+    background: var(--accent, #ba1746);
+    color: white;
+  }
+  #nav-logout[aria-disabled="true"] { cursor: wait; }
   .nav-sidebar-footer {
     margin: 0 28px;
     padding: 16px 0 max(24px, env(safe-area-inset-bottom));
@@ -430,7 +446,7 @@ const navItems = [
 
     const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
     const menuControls = () => Array.from(panel.querySelectorAll<HTMLElement>(
-      'a[href], select:enabled, input[type=radio]:checked, input[type=checkbox]:enabled'
+      'a[href], select:enabled, input[type=radio]:checked, input[type=checkbox]:enabled, #nav-admin:not([hidden]) #nav-logout'
     ));
 
     function open() {

@@ -5,15 +5,16 @@
   width: min(360px, 92vw);
   box-sizing: border-box;
   padding: 26px clamp(14px, 5vw, 28px) 18px;
-  border: 2px solid #ff5987;
-  background: #0b0b0b;
+  border: 1px solid #ffffff14;
+  border-radius: 28px;
+  background: #242424;
   color: white;
   text-align: center;
   font: 18px/1.3 var(--font-pixel-dos), monospace;
   letter-spacing: normal;
   text-shadow: none;
   color-scheme: dark;
-  box-shadow: 6px 6px #0009;
+  box-shadow: 0 16px 48px #0006;
 }
 #nyan-auth::backdrop { background: #000a; }
 #nyan-auth h2 { margin: 0 0 14px; font: inherit; font-size: 24px; color: #ff5987; }
@@ -36,12 +37,25 @@
 #nyan-auth span {
   display: grid;
   place-items: center;
+  /* Offset the DOS digits' uneven side bearings and extra space below the baseline. */
+  box-sizing: border-box;
+  padding: 5px 0 0 3px;
   background: black;
-  border: 2px solid #555;
+  border-radius: 10px;
   height: 46px;
-  font: 16px/1 monospace;
+  font: 24px/1 var(--font-pixel-dos), monospace;
 }
-#nyan-auth .auth-digits:focus-within .current { border-color: #ff5987; }
+#nyan-auth span::before {
+  content: attr(data-digit);
+}
+#nyan-auth span[data-random]::before {
+  content: attr(data-random);
+  color: #606060;
+  filter: blur(2.25px);
+}
+#nyan-auth:not([data-result]) .auth-digits:focus-within .current {
+  box-shadow: 0 0 12px #ff598780, inset 0 0 8px #ff598733;
+}
 #auth-status { min-height: 1.4em; color: #ff83a5; }
 #nyan-auth button {
   padding: 6px 12px;
@@ -52,3 +66,77 @@
   font: inherit;
 }
 #nyan-auth button:is(:hover, :focus-visible) { color: white; background: #ad1543; }
+
+#nyan-auth[data-result="error"] .auth-digits span { background: #45151e; }
+#nyan-auth[data-result="success"] #auth-status { color: #71efaf; }
+#nyan-auth[data-result="success"] button { visibility: hidden; }
+#nyan-auth[data-result="success"] .auth-digits span {
+  background: #102d22;
+  padding: 0;
+}
+#nyan-auth[data-result="success"] .auth-digits span::before {
+  content: "";
+  width: 7px;
+  height: 14px;
+  border: solid #71efaf;
+  border-width: 0 3px 3px 0;
+  transform: translateY(-2px) rotate(45deg);
+  filter: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion]) #nyan-auth[open] {
+    animation: auth-enter 180ms ease-out;
+
+    & span {
+      transition: background-color 900ms ease-in-out, box-shadow 160ms ease-out;
+    }
+    &[data-result] span {
+      transition-duration: 100ms, 160ms;
+    }
+    & span::before {
+      transition: color 120ms ease-out;
+    }
+    & span[data-digit]:not([data-digit=""])::before {
+      animation: auth-digit 240ms ease-out;
+    }
+    & button {
+      transition: background-color 120ms, color 120ms, transform 100ms;
+    }
+    & button:enabled:active { transform: scale(.94); }
+    &[data-result="error"] .auth-digits { animation: auth-shake 300ms ease-out; }
+    &[data-result="success"] span {
+      animation: auth-confirm 280ms ease-out calc(var(--index) * 45ms) backwards,
+        auth-fade 750ms ease-in-out 350ms forwards;
+    }
+  }
+}
+
+@keyframes auth-enter {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+}
+
+@keyframes auth-digit {
+  from { transform: translateY(4px) scale(.76); }
+  50% { transform: translateY(-1px) scale(1.13); }
+  78% { transform: scale(.97); }
+  to { transform: none; }
+}
+
+@keyframes auth-shake {
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+@keyframes auth-confirm {
+  from { opacity: .35; transform: scale(.92); }
+  55% { transform: translateY(-3px); box-shadow: 0 0 12px #71efaf55; }
+}
+
+@keyframes auth-fade {
+  from { background-color: #102d22; }
+  to { background-color: black; }
+}
